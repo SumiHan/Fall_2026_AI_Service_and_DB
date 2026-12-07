@@ -804,7 +804,7 @@ $("#nav").addEventListener("click", e => {
 });
 /* ---------------- 연습 기록 저장 (Google Apps Script) ----------------
    배포한 웹 앱 URL(.../exec)을 아래 따옴표 안에 넣으면 작동합니다. 비워 두면 저장하지 않습니다. */
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykHafqP9E4aI9OlU1vMVwKAh02QCSnJhJGjE2SnCpMRLUEkbk6NU9NkM1mhdJV1eBn/exec";
+const SCRIPT_URL = "";
 const WHO_KEY = "sql-practice:who";
 let who = null;
 try { who = JSON.parse(localStorage.getItem(WHO_KEY) || "null"); } catch(e) {}
@@ -812,11 +812,10 @@ if (who && !who.email) who = null;
 function setWhoMsg(t){ const m = $("#whoMsg"); if (m) m.textContent = t; }
 function renderWho(){
   const box = $("#who");
-  if (!SCRIPT_URL){ box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = who
-    ? `<span><b>${esc(who.sid)} ${esc(who.name)}</b> (${esc(who.email)}) · 정답 확인을 누를 때마다 연습 기록이 저장됩니다.</span><span id="whoMsg" class="wmsg"></span><button class="copy" id="whoEdit">변경</button>`
-    : `<span>연습 기록 저장을 위해 학번, 이름, 학교 이메일을 입력하세요.</span><input id="wSid" placeholder="학번" inputmode="numeric" autocomplete="off" aria-label="학번"><input id="wName" placeholder="이름" autocomplete="off" aria-label="이름"><input id="wMail" type="email" placeholder="아이디@glab.hallym.ac.kr" autocomplete="off" aria-label="이메일" style="width:17em"><button class="btn" id="whoSave">저장</button><span id="whoMsg" class="wmsg"></span>`;
+    ? `<span><b>${esc(who.sid)} ${esc(who.name)}</b> (${esc(who.email)}) · ${SCRIPT_URL ? "정답 확인을 누를 때마다 연습 기록이 저장됩니다." : "풀이 기록과 PDF에 표시됩니다."}</span><span id="whoMsg" class="wmsg"></span><button class="copy" id="whoEdit">변경</button>`
+    : `<span><b>학번, 이름, 학교 이메일</b>을 입력하고 저장하세요.</span><input id="wSid" placeholder="학번" inputmode="numeric" autocomplete="off" aria-label="학번"><input id="wName" placeholder="이름" autocomplete="off" aria-label="이름"><input id="wMail" type="email" placeholder="아이디@glab.hallym.ac.kr" autocomplete="off" aria-label="이메일" style="width:17em"><button class="btn" id="whoSave">저장</button><span id="whoMsg" class="wmsg"></span>`;
   if (who) $("#whoEdit").addEventListener("click", () => { who = null; renderWho(); });
   else $("#whoSave").addEventListener("click", () => {
     const sid = $("#wSid").value.trim(), name = $("#wName").value.trim(), email = $("#wMail").value.trim().toLowerCase();
