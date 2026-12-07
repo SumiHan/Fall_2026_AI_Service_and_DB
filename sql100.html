@@ -804,7 +804,7 @@ $("#nav").addEventListener("click", e => {
 });
 /* ---------------- 연습 기록 저장 (Google Apps Script) ----------------
    배포한 웹 앱 URL(.../exec)을 아래 따옴표 안에 넣으면 작동합니다. 비워 두면 저장하지 않습니다. */
-const SCRIPT_URL = "";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykHafqP9E4aI9OlU1vMVwKAh02QCSnJhJGjE2SnCpMRLUEkbk6NU9NkM1mhdJV1eBn/exec";
 const WHO_KEY = "sql-practice:who";
 let who = null;
 try { who = JSON.parse(localStorage.getItem(WHO_KEY) || "null"); } catch(e) {}
