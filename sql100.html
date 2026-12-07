@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL 기초 100문항</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EAF0EC; --panel:#FFFFFF; --ink:#1C2A31; --muted:#56676E; --line:#C9D5D0;
+  --accent:#2C55C9; --accent-soft:#DCE5FB; --mark:#FFE27A;
+  --ok:#1F7D55; --ok-soft:#DDF2E7; --bad:#BC3B34; --bad-soft:#F9E1DF;
+  --code-bg:#F3F6F4;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#11171A; --panel:#192227; --ink:#E1E9E6; --muted:#93A4A2; --line:#2B3A40;
+    --accent:#86A6FF; --accent-soft:#22305A; --mark:#5E5320;
+    --ok:#53C691; --ok-soft:#173528; --bad:#F2827A; --bad-soft:#3D1D1B; --code-bg:#141C20;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#11171A; --panel:#192227; --ink:#E1E9E6; --muted:#93A4A2; --line:#2B3A40;
+  --accent:#86A6FF; --accent-soft:#22305A; --mark:#5E5320;
+  --ok:#53C691; --ok-soft:#173528; --bad:#F2827A; --bad-soft:#3D1D1B; --code-bg:#141C20;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:22px}
+h1{font-size:clamp(1.9rem,4vw,2.6rem);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
+h1 code{font-family:var(--mono);font-weight:500;background:var(--mark);padding:0 .18em;border-radius:3px}
+.sub{margin:6px 0 0;color:var(--muted);max-width:56ch}
+.score{display:flex;gap:22px;align-items:flex-end}
+.score div{display:flex;flex-direction:column}
+.score b{font-size:1.9rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.score span{color:var(--muted);font-size:.85rem;margin-top:4px}
+.score .okn{color:var(--ok)}
+
+/* navigator: the result-set grid */
+.grid{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto;margin-bottom:22px}
+.grid table{border-collapse:collapse;width:100%;min-width:640px}
+.grid th{font-weight:500;text-align:left;padding:8px 12px;font-size:.88rem;white-space:nowrap;border-bottom:1px solid var(--line);color:var(--muted)}
+.grid th.ch{cursor:pointer;color:var(--ink)}
+.grid td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.grid tr:last-child th,.grid tr:last-child td{border-bottom:0}
+.cells{display:flex;flex-wrap:wrap;gap:5px}
+.cell{width:34px;height:30px;border:1px solid var(--line);border-radius:5px;background:transparent;font-family:var(--mono);font-size:.8rem;cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.cell:hover{border-color:var(--accent)}
+.cell.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.cell.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.cell.cur{outline:2px solid var(--accent);outline-offset:1px;font-weight:500}
+
+/* main */
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px 24px 22px}
+.qhead{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.qnum{font-family:var(--mono);font-size:2.4rem;line-height:1;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+.qch{color:var(--muted);font-size:.92rem}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-bottom:14px;font-size:.92rem}
+.who[hidden]{display:none}
+.who input{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:6px 10px;width:9em}
+.who .btn{padding:6px 14px}
+.wmsg{color:var(--muted);font-size:.86rem}
+#report{display:none}
+body.rep #report{display:block}
+body.rep .wrap{display:none}
+.rwrap{max-width:900px;margin:0 auto;padding:28px 20px 64px}
+.rbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.rwrap h1{font-size:1.6rem;margin:18px 0 4px}
+.rmeta{color:var(--muted);margin:0 0 6px}
+.rsum{font-size:1.05rem;margin:0 0 16px}
+.rwrap h2{font-size:1.05rem;margin:22px 0 8px}
+.rt{border-collapse:collapse;width:100%;background:var(--panel);font-size:.88rem}
+.rt th,.rt td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.rt th{background:var(--code-bg);font-weight:500;white-space:nowrap}
+.rt td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rt .o{color:var(--ok);font-weight:700}
+.rt .x{color:var(--bad);font-weight:700}
+@media print{
+  :root{--paper:#fff!important;--panel:#fff!important;--ink:#111!important;--muted:#444!important;--line:#bbb!important;--ok:#1F7D55!important;--bad:#BC3B34!important;--code-bg:#f3f3f3!important}
+  .rbar,.rhint{display:none}
+  .rwrap{max-width:none;padding:0}
+  .rt{font-size:9.5pt}
+  .rt tr{break-inside:avoid}
+}
+.sum{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;margin-bottom:22px;padding:0 22px}
+.sum summary{cursor:pointer;font-weight:700;padding:14px 0;font-size:1.05rem}
+.sum summary span{font-weight:400;color:var(--muted);font-size:.9rem;margin-left:8px}
+.sum h3{font-size:1rem;margin:16px 0 6px;color:var(--accent)}
+.sum p{margin:0 0 8px;max-width:70ch}
+.sum ol,.sum ul{margin:0 0 8px;padding-left:1.3em}
+.sum li{margin:3px 0}
+.sum .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0 32px}
+.sum .shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 6px;font-size:.88rem;font-weight:500}
+.sum pre{font-size:.8rem;max-height:220px;overflow:auto;margin-bottom:20px}
+.lv{font-size:.8rem;font-weight:500;border:1px solid var(--ok);color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.lv.mid{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.redo{margin-left:8px;border:1px solid var(--line);background:transparent;border-radius:5px;padding:1px 8px;font-size:.78rem;cursor:pointer;color:var(--ink)}
+.redo:hover{border-color:var(--accent)}
+.qtext{font-size:1.12rem;font-weight:500;margin:10px 0 14px;max-width:60ch}
+pre{margin:0 0 16px;background:var(--code-bg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:.9rem;line-height:1.6;white-space:pre}
+pre .blank{background:var(--mark);padding:0 .3em;border-radius:3px}
+
+.opts{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:transparent;border:1px solid var(--line);border-radius:7px;padding:10px 12px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt .k{font-family:var(--mono);font-weight:500;color:var(--muted);flex:none;width:1.3em}
+.opt .t{font-family:var(--mono);font-size:.9rem;word-break:break-word}
+.opt .t.plain{font-family:var(--sans);font-size:1rem}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt:disabled{cursor:default}
+
+.answer-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.answer-row input{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:10px 12px;font-family:var(--mono)}
+.answer-row input:focus{border-color:var(--accent)}
+.hint{color:var(--muted);font-size:.86rem;margin:-8px 0 14px}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:7px;padding:9px 18px;cursor:pointer;font-weight:500}
+:root[data-theme="dark"] .btn{color:#0E1420}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#0E1420}}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.spacer{flex:1}
+
+.fb{margin-top:18px;border-radius:8px;padding:16px 18px;border:1px solid}
+.fb.ok{background:var(--ok-soft);border-color:var(--ok)}
+.fb.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb h3{margin:0 0 6px;font-size:1.02rem}
+.fb.ok h3{color:var(--ok)} .fb.bad h3{color:var(--bad)}
+.fb p{margin:0 0 8px;max-width:62ch}
+.fb .verify{margin-top:12px}
+.fb .verify-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:.88rem;font-weight:500}
+.fb pre{margin:0;background:var(--panel)}
+.copy{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;font-size:.82rem;cursor:pointer}
+code.i{font-family:var(--mono);font-size:.9em;background:var(--code-bg);border:1px solid var(--line);border-radius:4px;padding:0 .3em}
+
+/* data panel */
+aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+@media (max-width:860px){aside{position:static}}
+aside .card{padding:18px 18px 14px}
+aside h2{font-size:1rem;margin:0 0 4px}
+aside .note{color:var(--muted);font-size:.86rem;margin:0 0 12px}
+.tbl{margin-bottom:16px}
+.tbl h4{font-family:var(--mono);font-weight:500;font-size:.86rem;margin:0 0 6px;color:var(--accent)}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.tscroll table{border-collapse:collapse;font-size:.8rem;width:100%}
+.tscroll th,.tscroll td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+.tscroll th{font-family:var(--mono);font-weight:500;background:var(--code-bg)}
+.tscroll tr:last-child td{border-bottom:0}
+.tscroll td.null{color:var(--muted);font-style:italic}
+
+footer{margin-top:28px;color:var(--muted);font-size:.86rem;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+@media (prefers-reduced-motion:no-preference){.fb{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SQL 기초 <code>100</code>문항</h1>
+      <p class="sub">Supabase 실습 DB(ch3~ch8 테이블)를 바탕으로 한 초급 문제입니다. 답을 입력하고 확인하면 정답과 해설, 직접 실행해 볼 쿼리가 나옵니다. 51번부터는 9단원(GROUP BY, ORDER BY, HAVING 연습)과 10단원(JOIN 연습) 각 15문항, 81번부터는 전체를 돌아보는 11단원 종합정리 20문항입니다. 단원 옆의 다시 풀기로 몇 번이든 반복할 수 있습니다.</p>
+    </div>
+    <div class="score" aria-live="polite">
+      <div><b class="okn" id="sOk">0</b><span>맞힌 문항</span></div>
+      <div><b id="sDone">0</b><span>푼 문항 / 100</span></div>
+    </div>
+  </header>
+
+  <div class="who" id="who" hidden></div>
+
+  <section class="grid" aria-label="문항 목록"><table id="nav"></table></section>
+
+  <details class="sum" id="sum">
+    <summary>종합정리: 한 학기 SQL 한눈에 보기<span>눌러서 펼치기 · 11단원 문제를 풀기 전에 읽어 보세요</span></summary>
+    <div class="cols">
+      <div>
+        <h3>1. 쿼리 한 문장의 뼈대 (쓰는 순서)</h3>
+        <ol>
+          <li><code class="i">SELECT</code> 무엇을 보여 줄까 (열, 계산식, 함수)</li>
+          <li><code class="i">FROM</code> 어느 테이블에서</li>
+          <li><code class="i">JOIN ... ON</code> 다른 테이블과 무엇으로 연결할까</li>
+          <li><code class="i">WHERE</code> 어떤 행만 남길까</li>
+          <li><code class="i">GROUP BY</code> 무엇끼리 묶을까</li>
+          <li><code class="i">HAVING</code> 어떤 그룹만 남길까</li>
+          <li><code class="i">ORDER BY</code> 어떤 순서로 보여 줄까 (ASC, DESC)</li>
+          <li><code class="i">LIMIT</code> 몇 행만 보여 줄까</li>
+        </ol>
+        <h3>2. 단원별 핵심</h3>
+        <ul>
+          <li><b>3단원</b> SELECT로 조회, INSERT로 추가, UPDATE로 수정, DELETE로 삭제. UPDATE와 DELETE는 WHERE를 꼭 확인합니다.</li>
+          <li><b>4단원</b> 비교(=, &gt;=), 논리(AND, OR), 패턴(LIKE '김%'), 범위(BETWEEN), 목록(IN), 빈 값(IS NULL).</li>
+          <li><b>5단원</b> 값 하나를 바꾸는 함수(UPPER, LENGTH, SUBSTR, ROUND)와 여러 행을 요약하는 그룹 함수(COUNT, SUM, AVG, MAX, MIN).</li>
+          <li><b>6, 9단원</b> GROUP BY로 묶고, HAVING으로 그룹을 거르고, ORDER BY로 정렬합니다.</li>
+          <li><b>7, 10단원</b> JOIN은 양쪽에 짝이 있는 행만, LEFT JOIN은 왼쪽 테이블의 행을 모두 남깁니다.</li>
+          <li><b>8단원</b> 서브쿼리는 괄호 안의 쿼리 결과를 바깥 쿼리의 조건으로 씁니다.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>3. 자주 틀리는 다섯 가지</h3>
+        <ul>
+          <li>NULL은 <code class="i">= NULL</code>이 아니라 <code class="i">IS NULL</code>로 찾습니다.</li>
+          <li>값 비교는 대소문자를 구분합니다. 'Finance'와 'finance'는 다릅니다.</li>
+          <li>WHERE는 묶기 전의 행에, HAVING은 묶은 뒤의 그룹에 조건을 겁니다.</li>
+          <li>짝이 없는 행까지 보려면 JOIN이 아니라 LEFT JOIN을 씁니다.</li>
+          <li>서브쿼리가 여러 행을 돌려주면 = 가 아니라 IN을 씁니다.</li>
+        </ul>
+        <h3>4. 11단원 예제: 서바이벌 오디션 《한림 스타 프로젝트》</h3>
+        <p>여러분은 가상의 오디션 프로그램 데이터 담당 PD입니다. 팀 4개(<code class="i">fin_team</code>)와 연습생 10명(<code class="i">fin_trainee</code>)의 득표 데이터로 제작진의 질문에 답해 보세요. 이름과 수치는 모두 연습용으로 지어낸 것입니다.</p>
+        <div class="shead"><span>Supabase에서 직접 해 보려면 먼저 실행할 SQL</span><button class="copy" id="copySetup">SQL 복사</button></div>
+        <pre id="setupSql">DROP TABLE IF EXISTS fin_trainee;
+DROP TABLE IF EXISTS fin_team;
+
+CREATE TABLE fin_team (
+  team_id INT PRIMARY KEY,
+  team_name VARCHAR(20),
+  concept VARCHAR(20),
+  mentor VARCHAR(20)
+);
+
+CREATE TABLE fin_trainee (
+  trainee_id INT PRIMARY KEY,
+  name VARCHAR(20),
+  team_id INT REFERENCES fin_team(team_id),
+  position VARCHAR(10),
+  age INT,
+  votes INT,
+  train_months INT
+);
+
+INSERT INTO fin_team VALUES
+(1,'새벽감성','발라드','윤멘토'),
+(2,'불꽃댄스','댄스','강멘토'),
+(3,'힙합전사','힙합','서멘토'),
+(4,'미스터리','밴드','오멘토');
+
+INSERT INTO fin_trainee VALUES
+(1,'하루',1,'보컬',21,9800,24),
+(2,'도윤',1,'보컬',19,7200,12),
+(3,'세아',1,'랩',20,5100,8),
+(4,'리오',2,'댄스',22,12500,36),
+(5,'미나',2,'댄스',18,8400,15),
+(6,'준',2,'보컬',23,6300,30),
+(7,'카이라',3,'랩',20,11000,18),
+(8,'솔',3,'랩',24,4700,40),
+(9,'이든',3,'댄스',19,9100,10),
+(10,'나비',NULL,'보컬',17,3900,3);</pre>
+      </div>
+    </div>
+  </details>
+
+  <main>
+    <section class="card" id="qcard" aria-live="polite"></section>
+    <aside><div class="card" id="data"></div></aside>
+  </main>
+
+  <footer>
+    <span>푼 기록은 이 브라우저에만 저장됩니다.</span>
+    <button class="btn ghost" id="openRep">내 풀이 기록 보기 · PDF 저장</button>
+    <button class="btn ghost" id="resetAll">전체 기록 지우기</button>
+  </footer>
+</div>
+
+<script>
+/* ---------------- 실습 테이블 데이터 (Supabase 스크립트와 동일) ---------------- */
+const N = null;
+const T = {
+  ch3_employees:{cols:["EmployeeID","FirstName","LastName","Department","DepartmentID","Salary","HireDate"],rows:[
+    [1001,"John","Doe","purchase",10,50000,"2022-03-15"],[1002,"Jane","Smith","HR",20,55000,"2021-07-01"],
+    [1003,"Mike","Johnson","HR",30,60000,"2023-01-10"],[1004,"Emily","Brown","marketing",40,52000,"2022-09-20"],
+    [1005,"David","Lee","finance",50,60000,"2024-01-01"]]},
+  ch4_employees:{cols:["employee_id","name","first_name","last_name","department","salary","bonus"],rows:[
+    [101,"김영수","영수","김","영업부",60000,5000],[102,"이미나","미나","이","마케팅",55000,3000],
+    [103,"박준호","준호","박","개발팀",65000,4000],[104,"최지현","지현","최","영업부",58000,4500],
+    [105,"정민우","민우","정","인사부",52000,2500]]},
+  ch4_income:{cols:["name","salary","bonus"],rows:[
+    ["김철수",N,600],["이영희",48000,1000],["박민수",52000,2000],["정지원",60000,1000],["최유리",N,N]]},
+  ch4_students:{cols:["student_id","first_name","last_name","full_name","major","gpa"],rows:[
+    [1,"John","Smith","John Smith","Computer Science",3.8],[2,"Jane","Doe","Jane Doe","Biology",3.9],
+    [3,"Michael","Johnson","Michael Johnson","Mathematics",3.7],[4,"Emily","Brown","Emily Brown","Physics",3.6],
+    [5,"David","Lee","David Lee","Chemistry",3.5],[6,"Sarah","Wilson","Sarah Wilson","Psychology",3.8],
+    [7,"Thomas","Anderson","Thomas Anderson","Engineering",3.7],[8,"Lisa","Chen","Lisa Chen","Economics",3.9]]},
+  ch5_products:{cols:["product_id","product_name","category","price","stock","registration_date"],rows:[
+    [1001,"울트라북 X3","전자제품",1200000,50,"2023-05-15"],[1002,"스마트폰 Z10","전자제품",850000,120,"2023-08-22"],
+    [1003,"블루투스 이어폰","액세서리",75000,200,"2022-11-30"],[1004,"게이밍 마우스","액세서리",45000,80,"2023-02-10"],
+    [1005,"스마트 워치","웨어러블",180000,35,"2024-01-05"],[1006,"태블릿 P5","전자제품",650000,60,"2023-10-18"],
+    [1007,"블루투스 스피커","오디오",95000,150,"2023-04-25"],[1008,"키보드","액세서리",55000,100,"2022-09-12"]]},
+  ch6_students:{cols:["id","name","gender","age"],rows:[[1,"김철수","남",21],[2,"이영희","여",22],[3,"박민수","남",20]]},
+  ch6_employees:{cols:["id","name","department","age","salary"],rows:[
+    [1,"김영수","개발부",32,580000],[2,"박미나","개발부",33,620000],[3,"이준호","영업부",38,550000],
+    [4,"정수진","영업부",35,510000],[5,"최지원","영업부",32,490000],[6,"한승민","인사부",40,580000],[7,"강다은","인사부",37,480000]]},
+  ch6_employee:{cols:["id","name","department","position","age","salary"],rows:[
+    [1,"김영수","개발부","과장",32,580000],[2,"박미나","개발부","부장",33,620000],[3,"이준호","개발부","차장",28,550000],
+    [4,"정수진","영업부","과장",35,510000],[5,"최지원","영업부","사원",32,490000],[6,"한승민","인사부","부장",40,580000],
+    [7,"강다은","인사부","사원",37,480000],[8,"오민준","영업부","차장",38,550000],[9,"윤서연","영업부","사원",29,460000]]},
+  ch7_band:{cols:["band_id","band_name"],rows:[[1,"방탄소년단"],[2,"블랙핑크"],[3,"뉴진스"]]},
+  ch7_band_member:{cols:["member_id","band_id","band_name"],rows:[[101,1,"RM"],[102,1,"진"],[103,2,"제니"],[104,2,"리사"],[105,3,"해린"],[106,3,"민지"]]},
+  ch7_departments:{cols:["DepartmentID","DepartmentName","Location","ManagerID","Budget"],rows:[
+    [10,"Purchase","서울",1001,500000],[20,"HR","인천",1002,300000],[30,"HR","대전",1003,350000],
+    [40,"Marketing","부산",1004,600000],[50,"Finance","서울",1005,800000]]},
+  ch7_employees:{cols:["EmployeeID","FirstName","LastName","DepartmentID","Salary","ManagerID"],rows:[
+    [1001,"John","Doe",10,50000,N],[1002,"Jane","Smith",20,55000,1001],[1003,"Mike","Johnson",30,60000,1002],
+    [1004,"Emily","Brown",40,52000,1001],[1005,"David","Lee",50,60000,1001]]},
+  ch7_projects:{cols:["ProjectID","ProjectName","DepartmentID","Budget"],rows:[
+    [101,"웹사이트 리뉴얼",40,120000],[102,"ERP 시스템 도입",50,250000],[103,"신입 채용",20,50000],
+    [104,"재고 관리 최적화",10,80000],[105,"마케팅 캠페인",40,150000]]},
+  "ch7_주문":{cols:["주문번호","음료코드","음료명","주문수량","이름"],rows:[
+    ["001","A01","아메리카노",2,"김철수"],["001","B02","카페라떼",1,"김은영"],["002","A01","아메리카노",1,"이영희"],
+    ["003","A03","카페모카",4,"한나래"],["004","B01","디카페인아메리카노",5,"박영진"]]},
+  "ch7_고객":{cols:["고객번호","이름","방문횟수"],rows:[[1,"김철수",5],[2,"이영희",3],[3,"김은영",7],[4,"한나래",2],[5,"박영진",4]]},
+  ch8_employees:{cols:["employee_id","employee_name","department","salary"],rows:[
+    ["E1001","박지성","개발부",580000],["E1002","최수정","개발부",520000],["E1003","김철수","개발부",650000],
+    ["E1004","한지민","개발부",480000],["E1005","오세훈","영업부",450000],["E1006","윤아름","영업부",470000],
+    ["E1007","이영희","영업부",620000],["E1008","강민호","영업부",430000],["E1009","서지우","인사부",420000],
+    ["E1010","임하늘","인사부",400000],["E1011","조은비","인사부",390000],["E1012","정민준","인사부",580000]]},
+  fin_team:{cols:["team_id","team_name","concept","mentor"],rows:[
+    [1,"새벽감성","발라드","윤멘토"],[2,"불꽃댄스","댄스","강멘토"],[3,"힙합전사","힙합","서멘토"],[4,"미스터리","밴드","오멘토"]]},
+  fin_trainee:{cols:["trainee_id","name","team_id","position","age","votes","train_months"],rows:[
+    [1,"하루",1,"보컬",21,9800,24],[2,"도윤",1,"보컬",19,7200,12],[3,"세아",1,"랩",20,5100,8],
+    [4,"리오",2,"댄스",22,12500,36],[5,"미나",2,"댄스",18,8400,15],[6,"준",2,"보컬",23,6300,30],
+    [7,"카이라",3,"랩",20,11000,18],[8,"솔",3,"랩",24,4700,40],[9,"이든",3,"댄스",19,9100,10],
+    [10,"나비",N,"보컬",17,3900,3]]},
+  ch8_customers:{cols:["customer_id","customer_name","account_manager_id"],rows:[
+    ["C1001","(주)삼성전자","E1005"],["C1002","LG화학","E1007"],["C1003","현대자동차","E1002"],
+    ["C1004","네이버","E1003"],["C1005","SK이노베이션","E1006"],["C1006","카카오","E1001"]]}
+};
+
+const CH = {3:"SELECT와 데이터 조작",4:"연산자",5:"SQL 함수",6:"GROUP BY, ORDER BY, HAVING",7:"JOIN",8:"서브쿼리",
+  P6:"GROUP BY, ORDER BY, HAVING 연습",P7:"JOIN 연습",P8:"종합정리 · 서바이벌 오디션"};
+const CHNO = {P6:9,P7:10,P8:11};
+const chName = ch => (CHNO[ch] || ch) + "단원 " + CH[ch];
+
+/* ---------------- 50문항 ----------------
+   type: mc(객관식) | blank(빈칸 입력) | num(결과값 입력)
+   code 안의 ___ 는 빈칸으로 표시됨. sql은 Supabase에서 확인용 쿼리. */
+const Q = [
+/* 3단원 */
+{ch:3,type:"mc",t:["ch3_employees"],q:"ch3_employees 테이블의 모든 열과 행을 조회하는 올바른 쿼리는?",
+ o:["SELECT ALL FROM ch3_employees;","SELECT * FROM ch3_employees;","SELECT * ch3_employees;","GET * FROM ch3_employees;"],a:1,
+ e:"<code class='i'>*</code>는 모든 열을 뜻하고, 조회할 테이블은 반드시 <code class='i'>FROM</code> 뒤에 씁니다. GET이나 SELECT ALL 같은 형식은 SQL에 없습니다.",
+ sql:"SELECT * FROM ch3_employees;"},
+{ch:3,type:"blank",t:["ch3_employees"],q:"빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT FirstName, Salary\n___ ch3_employees;",a:["FROM"],
+ e:"SELECT 다음에는 가져올 열을, FROM 다음에는 그 열이 들어 있는 테이블을 씁니다. SELECT와 FROM은 조회 쿼리의 기본 뼈대입니다.",
+ sql:"SELECT FirstName, Salary\nFROM ch3_employees;"},
+{ch:3,type:"num",t:["ch3_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT * FROM ch3_employees\nWHERE Salary >= 55000;",a:3,
+ e:"급여가 55000 이상인 직원은 Jane(55000), Mike(60000), David(60000) 세 명입니다. <code class='i'>&gt;=</code>는 경계값 55000을 포함합니다."},
+{ch:3,type:"num",t:["ch3_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT * FROM ch3_employees\nWHERE Department = 'HR';",a:2,
+ e:"Department가 'HR'인 직원은 Jane Smith와 Mike Johnson 두 명입니다. 문자 값은 작은따옴표로 감싸야 합니다."},
+{ch:3,type:"num",t:["ch3_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT * FROM ch3_employees\nWHERE Department = 'Finance';",a:0,
+ e:"데이터에는 소문자 'finance'로 저장되어 있습니다. 테이블 이름이나 열 이름과 달리 <b>값 비교는 대소문자를 구분</b>하므로 'Finance'와 일치하는 행이 없어 0행이 나옵니다."},
+{ch:3,type:"mc",t:["ch3_employees"],q:"CREATE TABLE에서 따옴표 없이 FirstName으로 만든 열은 Supabase 결과 창에 어떤 이름으로 표시될까요?",
+ o:["FirstName","FIRSTNAME","firstname","first_name"],a:2,plain:true,
+ e:"PostgreSQL은 따옴표 없이 쓴 이름을 모두 소문자로 바꿔 저장합니다. 그래서 결과 창에는 firstname으로 보이지만, 쿼리에서는 FirstName, firstname 어느 쪽으로 써도 작동합니다.",
+ sql:"SELECT FirstName FROM ch3_employees;"},
+{ch:3,type:"blank",t:["ch3_employees"],q:"새 직원을 추가하려고 합니다. 빈칸에 들어갈 키워드를 입력하세요.",code:"___ INTO ch3_employees (EmployeeID, FirstName, LastName)\nVALUES (1006, 'Sarah', 'Kim');",a:["INSERT"],
+ e:"새 행은 <code class='i'>INSERT INTO 테이블 (열) VALUES (값)</code>으로 추가합니다. 지정하지 않은 열(Department, Salary 등)에는 NULL이 들어갑니다.",
+ sql:"INSERT INTO ch3_employees (EmployeeID, FirstName, LastName)\nVALUES (1006, 'Sarah', 'Kim');\n-- 실습 후 3단원 블록을 다시 실행하면 원래대로 돌아갑니다."},
+{ch:3,type:"mc",t:["ch3_employees"],q:"EmployeeID가 1004인 직원의 급여를 10% 올리는 올바른 쿼리는?",
+ o:["UPDATE ch3_employees SET Salary = Salary + 10% WHERE EmployeeID = 1004;","UPDATE ch3_employees SET Salary = Salary * 1.1 WHERE EmployeeID = 1004;","MODIFY ch3_employees SET Salary = Salary * 1.1 WHERE EmployeeID = 1004;","UPDATE ch3_employees Salary = Salary * 1.1 WHERE EmployeeID = 1004;"],a:1,
+ e:"수정은 <code class='i'>UPDATE 테이블 SET 열 = 값 WHERE 조건</code> 형식이고 SET은 빠질 수 없습니다. 10% 인상은 현재 값에 1.1을 곱하는 것과 같습니다(52000 → 57200).",
+ sql:"UPDATE ch3_employees SET Salary = Salary * 1.1 WHERE EmployeeID = 1004;\nSELECT * FROM ch3_employees WHERE EmployeeID = 1004;"},
+{ch:3,type:"mc",t:["ch3_employees"],q:"DELETE FROM ch3_employees; 처럼 WHERE 없이 실행하면 어떻게 될까요?",
+ o:["오류가 발생한다","첫 번째 행만 삭제된다","테이블의 모든 행이 삭제된다","테이블 자체가 사라진다"],a:2,plain:true,
+ e:"WHERE가 없으면 조건 없이 <b>모든 행</b>이 삭제됩니다. 테이블 구조(열)는 남아 있어 빈 테이블이 되고, 테이블 자체를 없애는 명령은 DROP TABLE입니다. 실무에서는 DELETE 전에 같은 WHERE로 SELECT를 먼저 실행해 보는 습관이 중요합니다.",
+ sql:"-- 주의: 실행하면 모든 행이 지워집니다. 실습 후 3단원 블록을 다시 실행하세요.\nDELETE FROM ch3_employees;"},
+
+/* 4단원 */
+{ch:4,type:"num",t:["ch4_employees"],q:"annual_salary의 값은 얼마인가요?",code:"SELECT name, salary * 12 AS annual_salary\nFROM ch4_employees\nWHERE employee_id = 103;",a:780000,
+ e:"103번 박준호의 salary는 65000이므로 65000 × 12 = 780000입니다. AS는 계산 결과에 새 열 이름을 붙입니다."},
+{ch:4,type:"num",t:["ch4_employees"],q:"after_tax의 값은 얼마인가요?",code:"SELECT (salary + bonus) * 0.9 AS after_tax\nFROM ch4_employees\nWHERE name = '김영수';",a:58500,
+ e:"괄호 안을 먼저 계산해 60000 + 5000 = 65000, 여기에 0.9를 곱해 58500입니다. Supabase에서는 58500.0처럼 소수점이 붙어 보일 수 있습니다."},
+{ch:4,type:"num",t:["ch4_employees"],q:"result의 값은 얼마인가요? (괄호가 없다는 점에 주의하세요)",code:"SELECT salary + bonus * 2 AS result\nFROM ch4_employees\nWHERE name = '정민우';",a:57000,
+ e:"곱셈이 덧셈보다 먼저 계산되므로 bonus × 2 = 5000을 먼저 구하고 52000 + 5000 = 57000이 됩니다. (salary + bonus) × 2를 원했다면 괄호가 필요합니다."},
+{ch:4,type:"num",t:["ch4_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT * FROM ch4_employees\nWHERE department = '영업부' AND salary >= 59000;",a:1,
+ e:"AND는 두 조건을 모두 만족해야 합니다. 영업부는 김영수(60000)와 최지현(58000)인데, 59000 이상은 김영수 한 명뿐입니다."},
+{ch:4,type:"num",t:["ch4_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT * FROM ch4_employees\nWHERE department = '영업부' OR salary > 60000;",a:3,
+ e:"OR는 조건 중 하나만 맞아도 됩니다. 영업부인 김영수, 최지현과 급여가 60000을 넘는 박준호(65000)까지 세 명입니다. 김영수는 60000이라 두 번째 조건은 아니지만 첫 번째 조건으로 포함됩니다."},
+{ch:4,type:"blank",t:["ch4_employees"],q:"성(last_name)이 '김'인 직원을 찾으려 합니다. 빈칸에 들어갈 연산자를 입력하세요.",code:"SELECT * FROM ch4_employees\nWHERE last_name ___ '김%';",a:["LIKE"],
+ e:"<code class='i'>LIKE</code>는 문자열 패턴을 비교합니다. %는 0개 이상의 아무 문자를 뜻해 '김%'는 '김'으로 시작하는 값입니다. = 를 쓰면 '김%'라는 글자 그대로를 찾기 때문에 결과가 나오지 않습니다.",
+ sql:"SELECT * FROM ch4_employees\nWHERE last_name LIKE '김%';"},
+{ch:4,type:"num",t:["ch4_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT * FROM ch4_employees\nWHERE salary BETWEEN 55000 AND 60000;",a:3,
+ e:"BETWEEN은 양 끝값을 포함합니다. 60000(김영수), 55000(이미나), 58000(최지현) 세 명이 해당되고 65000과 52000은 범위 밖입니다."},
+{ch:4,type:"mc",t:["ch4_income"],q:"다음 쿼리에서 total의 값은?",code:"SELECT name, salary + bonus AS total\nFROM ch4_income\nWHERE name = '김철수';",
+ o:["600","0","NULL","오류가 발생한다"],a:2,plain:true,
+ e:"김철수의 salary는 NULL입니다. <b>NULL이 포함된 연산 결과는 항상 NULL</b>이므로 NULL + 600도 NULL입니다. NULL은 0이 아니라 '값을 알 수 없음'이라는 뜻입니다."},
+{ch:4,type:"num",t:["ch4_income"],q:"다음 쿼리의 결과(COUNT 값)는 얼마인가요?",code:"SELECT COUNT(*) FROM ch4_income\nWHERE salary = NULL;",a:0,
+ e:"NULL은 = 로 비교할 수 없어서 조건이 참이 되지 않고 결과는 0입니다. NULL을 찾을 때는 <code class='i'>WHERE salary IS NULL</code>을 써야 하며, 그러면 김철수와 최유리 2명이 나옵니다.",
+ sql:"SELECT COUNT(*) FROM ch4_income WHERE salary = NULL;   -- 0\nSELECT COUNT(*) FROM ch4_income WHERE salary IS NULL;  -- 2"},
+{ch:4,type:"mc",t:["ch4_students"],q:"Supabase(PostgreSQL)에서 first_name과 last_name을 공백을 사이에 두고 이어 붙이는 식은?",
+ o:["first_name + ' ' + last_name","first_name || ' ' || last_name","first_name & ' ' & last_name","CONCAT(first_name last_name)"],a:1,
+ e:"PostgreSQL의 문자열 연결 연산자는 <code class='i'>||</code>입니다. + 는 SQL Server 방식이라 Supabase에서는 오류가 납니다. CONCAT을 쓴다면 쉼표로 구분해 <code class='i'>CONCAT(first_name, ' ', last_name)</code>처럼 씁니다.",
+ sql:"SELECT first_name || ' ' || last_name AS full_name\nFROM ch4_students;"},
+
+/* 5단원 */
+{ch:5,type:"blank",t:[],q:"결과가 HELLO WORLD가 되도록 빈칸에 들어갈 함수 이름을 입력하세요.",code:"SELECT ___('hello world') AS upper_text;",a:["UPPER"],
+ e:"UPPER()는 문자열을 대문자로, LOWER()는 소문자로 바꿉니다. PostgreSQL은 FROM 없이 함수만 실행할 수 있습니다.",
+ sql:"SELECT UPPER('hello world') AS upper_text;"},
+{ch:5,type:"num",t:[],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT LENGTH('울트라북 X3');",a:7,
+ e:"LENGTH()는 글자 수를 셉니다. '울트라북'(4) + 공백(1) + 'X3'(2) = 7입니다. 공백도 한 글자로 계산되고, 한글도 한 글자를 1로 셉니다."},
+{ch:5,type:"blank",t:[],q:"다음 쿼리의 결과값을 입력하세요.",code:"SELECT SUBSTR('Database', 1, 4);",a:["Data"],
+ e:"SUBSTR(문자열, 시작 위치, 길이)는 1번째 글자부터 4글자를 잘라 'Data'를 반환합니다. SQL의 위치는 0이 아니라 1부터 셉니다.",
+ sql:"SELECT SUBSTR('Database', 1, 4);"},
+{ch:5,type:"num",t:[],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT ROUND(3.14159, 2);",a:3.14,
+ e:"ROUND(숫자, 자릿수)는 소수점 둘째 자리까지 반올림해 3.14가 됩니다. 셋째 자리 1이 5 미만이라 올라가지 않습니다. 자르기만 하려면 TRUNC()를 씁니다."},
+{ch:5,type:"mc",t:[],q:"Supabase(PostgreSQL)에서 오늘 날짜를 구하는 표현은?",
+ o:["SYSDATE","CURRENT_DATE","TODAY()","GETDATE()"],a:1,
+ e:"PostgreSQL에서는 <code class='i'>CURRENT_DATE</code>(날짜) 또는 <code class='i'>NOW()</code>(날짜와 시간)를 씁니다. SYSDATE는 Oracle, GETDATE()는 SQL Server의 함수입니다.",
+ sql:"SELECT CURRENT_DATE, NOW();"},
+{ch:5,type:"num",t:["ch5_products"],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT SUM(stock) FROM ch5_products\nWHERE product_name LIKE '%스마트%';",a:155,
+ e:"이름에 '스마트'가 들어간 제품은 스마트폰 Z10(120)과 스마트 워치(35)입니다. SUM()으로 더하면 155입니다. '%스마트%'는 앞뒤에 어떤 글자가 와도 된다는 뜻입니다."},
+{ch:5,type:"num",t:["ch5_products"],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT ROUND(AVG(price)) FROM ch5_products\nWHERE category = '전자제품';",a:900000,
+ e:"전자제품은 1200000, 850000, 650000 세 개이고 합계 2700000 ÷ 3 = 900000입니다. AVG() 결과는 소수점이 길게 나올 수 있어 ROUND()로 감싸 정리하는 경우가 많습니다."},
+
+/* 6단원 */
+{ch:6,type:"blank",t:["ch6_students"],q:"성별별 인원수를 구하려 합니다. 빈칸에 들어갈 절을 입력하세요.",code:"SELECT gender, COUNT(*) AS 인원수\nFROM ch6_students\n___ gender;",a:["GROUP BY"],
+ e:"<code class='i'>GROUP BY</code>는 같은 값을 가진 행을 하나의 그룹으로 묶고, COUNT() 같은 그룹 함수를 그룹마다 적용합니다.",
+ sql:"SELECT gender, COUNT(*) AS 인원수\nFROM ch6_students\nGROUP BY gender;"},
+{ch:6,type:"num",t:["ch6_students"],q:"앞 문항 쿼리의 결과에서 gender가 '남'인 행의 인원수는?",code:"SELECT gender, COUNT(*) AS 인원수\nFROM ch6_students\nGROUP BY gender;",a:2,
+ e:"남학생은 김철수와 박민수 두 명입니다. 결과는 '남 2', '여 1' 두 행으로 나옵니다."},
+{ch:6,type:"num",t:["ch6_employees"],q:"인사부의 평균나이는 얼마인가요?",code:"SELECT department, AVG(age) AS 평균나이\nFROM ch6_employees\nGROUP BY department;",a:38.5,
+ e:"인사부는 한승민(40)과 강다은(37)이므로 (40 + 37) ÷ 2 = 38.5입니다. Supabase에서는 38.5000000000000000처럼 길게 보이니 <code class='i'>ROUND(AVG(age), 1)</code>로 정리하면 깔끔합니다."},
+{ch:6,type:"mc",t:[],q:"ORDER BY salary 처럼 ASC나 DESC를 생략하면 어떻게 정렬될까요?",
+ o:["오름차순(작은 값부터)","내림차순(큰 값부터)","입력된 순서 그대로","오류가 발생한다"],a:0,plain:true,
+ e:"ORDER BY의 기본값은 ASC(오름차순)입니다. 큰 값부터 보려면 DESC를 반드시 써야 합니다."},
+{ch:6,type:"mc",t:["ch6_employees"],q:"다음 쿼리의 결과로 나오는 이름은?",code:"SELECT name FROM ch6_employees\nORDER BY salary DESC\nLIMIT 1;",
+ o:["김영수","박미나","한승민","강다은"],a:1,plain:true,
+ e:"급여를 큰 순서로 정렬한 뒤 LIMIT 1로 맨 위 한 행만 가져옵니다. 가장 높은 급여는 박미나의 620000입니다."},
+{ch:6,type:"mc",t:[],q:"AVG(salary) >= 550000 처럼 그룹 함수 결과에 조건을 걸 때 쓰는 절은?",
+ o:["WHERE","HAVING","ORDER BY","LIMIT"],a:1,
+ e:"WHERE는 그룹으로 묶기 전 개별 행을 거르고, <code class='i'>HAVING</code>은 GROUP BY로 묶은 뒤 그룹을 거릅니다. 그래서 그룹 함수 조건은 HAVING에 씁니다."},
+{ch:6,type:"num",t:["ch6_employee"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT department, COUNT(*)\nFROM ch6_employee\nGROUP BY department\nHAVING COUNT(*) >= 3;",a:2,
+ e:"부서별 인원은 개발부 3명, 영업부 4명, 인사부 2명입니다. 3명 이상인 개발부와 영업부 두 행이 남습니다. 9명짜리 ch6_employee 테이블이라는 점에 주의하세요."},
+{ch:6,type:"mc",t:["ch6_employee"],q:"다음 중 실행하면 오류가 나는 쿼리는?",
+ o:["SELECT department, COUNT(*) FROM ch6_employee GROUP BY department;","SELECT department, name, COUNT(*) FROM ch6_employee GROUP BY department;","SELECT position, AVG(salary) FROM ch6_employee GROUP BY position;","SELECT COUNT(*) FROM ch6_employee;"],a:1,
+ e:"GROUP BY를 쓰면 SELECT에는 묶은 열이나 그룹 함수만 올 수 있습니다. 개발부 한 그룹에 이름이 세 개인데 어떤 이름을 보여 줄지 정할 수 없어서, name을 넣으면 'must appear in the GROUP BY clause' 오류가 납니다.",
+ sql:"-- 오류 확인용\nSELECT department, name, COUNT(*) FROM ch6_employee GROUP BY department;"},
+{ch:6,type:"num",t:["ch6_employee"],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT MAX(salary) - MIN(salary) AS 급여격차\nFROM ch6_employee\nWHERE department = '영업부';",a:90000,
+ e:"영업부 최고 급여는 550000(오민준), 최저 급여는 460000(윤서연)이므로 차이는 90000입니다. 그룹 함수끼리도 산술연산을 할 수 있습니다."},
+
+/* 7단원 */
+{ch:7,type:"mc",t:[],q:"두 테이블에서 조인 조건이 일치하는 행만 반환하는 JOIN은?",
+ o:["INNER JOIN","LEFT JOIN","FULL JOIN","RIGHT JOIN"],a:0,
+ e:"INNER JOIN(그냥 JOIN이라고 써도 같음)은 양쪽에 짝이 있는 행만 남깁니다. LEFT JOIN은 왼쪽 테이블의 행을 모두 남기고 짝이 없으면 NULL로 채웁니다."},
+{ch:7,type:"blank",t:["ch7_employees","ch7_departments"],q:"빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT e.FirstName, d.DepartmentName\nFROM ch7_employees e\nJOIN ch7_departments d ___ e.DepartmentID = d.DepartmentID;",a:["ON"],
+ e:"JOIN 뒤의 <code class='i'>ON</code>에 두 테이블을 연결하는 조건을 씁니다. e와 d는 테이블 별칭으로, 어느 테이블의 열인지 구분해 줍니다.",
+ sql:"SELECT e.FirstName, d.DepartmentName\nFROM ch7_employees e\nJOIN ch7_departments d ON e.DepartmentID = d.DepartmentID;"},
+{ch:7,type:"num",t:["ch7_band","ch7_band_member"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT bm.band_name AS 멤버명\nFROM ch7_band b\nJOIN ch7_band_member bm ON b.band_id = bm.band_id\nWHERE b.band_name = '블랙핑크';",a:2,
+ e:"블랙핑크(band_id 2)에 연결된 멤버는 제니와 리사 두 명입니다. 두 테이블 모두 band_name 열이 있어서 b.와 bm.으로 구분해야 합니다(ch7_band_member의 band_name에는 실제로 멤버 이름이 들어 있습니다)."},
+{ch:7,type:"mc",t:["ch7_departments","ch7_projects"],q:"다음 쿼리의 결과로 나오는 부서는?",code:"SELECT d.DepartmentName, d.Location\nFROM ch7_departments d\nLEFT JOIN ch7_projects p ON d.DepartmentID = p.DepartmentID\nWHERE p.ProjectID IS NULL;",
+ o:["Purchase, 서울","HR, 인천","HR, 대전","Finance, 서울"],a:2,plain:true,
+ e:"LEFT JOIN은 프로젝트가 없는 부서도 남기고 프로젝트 열을 NULL로 채웁니다. 그중 ProjectID가 NULL인 행만 고르면 프로젝트가 하나도 없는 부서, 즉 30번 HR(대전)이 나옵니다."},
+{ch:7,type:"num",t:["ch7_departments","ch7_projects"],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT COUNT(p.ProjectID)\nFROM ch7_departments d\nLEFT JOIN ch7_projects p ON d.DepartmentID = p.DepartmentID\nWHERE d.DepartmentName = 'Marketing';",a:2,
+ e:"Marketing(40번) 부서에는 웹사이트 리뉴얼과 마케팅 캠페인 두 프로젝트가 있습니다. COUNT(열)은 NULL이 아닌 값만 세기 때문에 LEFT JOIN과 함께 쓰면 프로젝트 없는 부서는 0으로 나옵니다."},
+{ch:7,type:"num",t:["ch7_departments","ch7_projects"],q:"다음 쿼리의 결과는 얼마인가요?",code:"SELECT SUM(p.Budget)\nFROM ch7_projects p\nJOIN ch7_departments d ON p.DepartmentID = d.DepartmentID\nWHERE d.Location = '서울';",a:330000,
+ e:"서울에 있는 부서는 Purchase(10)와 Finance(50)입니다. 각 부서의 프로젝트 예산은 재고 관리 최적화 80000과 ERP 시스템 도입 250000이므로 합계는 330000입니다. 두 테이블 모두 Budget이 있어 p.Budget으로 프로젝트 예산을 지정했습니다."},
+{ch:7,type:"mc",t:["ch7_employees"],q:"자체 조인 결과에서 Manager 열의 값은?",code:"SELECT e.FirstName || ' ' || e.LastName AS Employee,\n       m.FirstName || ' ' || m.LastName AS Manager\nFROM ch7_employees e\nJOIN ch7_employees m ON e.ManagerID = m.EmployeeID\nWHERE e.EmployeeID = 1003;",
+ o:["John Doe","Jane Smith","Mike Johnson","결과가 없다"],a:1,plain:true,
+ e:"같은 테이블을 e(직원)와 m(매니저) 두 별칭으로 불러 연결합니다. Mike Johnson(1003)의 ManagerID는 1002이고, EmployeeID 1002는 Jane Smith입니다."},
+{ch:7,type:"num",t:["ch7_주문","ch7_고객"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT c.이름, o.음료명, o.주문수량\nFROM ch7_주문 o\nJOIN ch7_고객 c ON o.이름 = c.이름\nWHERE c.방문횟수 >= 3;",a:4,
+ e:"방문횟수가 3 이상인 고객은 김철수(5), 이영희(3), 김은영(7), 박영진(4)이고 각자 주문이 한 건씩 있어 4행입니다. 한나래(2)는 빠집니다. 실무에서는 동명이인 문제 때문에 이름보다 고객번호로 연결하는 것이 안전합니다."},
+
+/* 8단원 */
+{ch:8,type:"mc",t:[],q:"서브쿼리는 어떤 기호로 감싸야 할까요?",
+ o:["중괄호 { }","대괄호 [ ]","소괄호 ( )","작은따옴표 ' '"],a:2,plain:true,
+ e:"서브쿼리는 반드시 소괄호로 감쌉니다. 괄호 안의 쿼리 결과가 바깥 쿼리의 조건이나 값으로 쓰입니다."},
+{ch:8,type:"num",t:["ch8_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT employee_name, salary\nFROM ch8_employees\nWHERE salary > (SELECT AVG(salary) FROM ch8_employees);",a:5,
+ e:"회사 평균 급여는 약 499,167원입니다. 이보다 많이 받는 직원은 박지성, 최수정, 김철수, 이영희, 정민준 다섯 명입니다. 서브쿼리가 값 하나를 돌려주는 단일행 서브쿼리입니다."},
+{ch:8,type:"blank",t:["ch8_employees","ch8_customers"],q:"영업부 직원이 담당하는 고객을 찾으려 합니다. 서브쿼리가 여러 행을 돌려줄 때 빈칸에 들어갈 연산자는?",code:"SELECT customer_name\nFROM ch8_customers\nWHERE account_manager_id ___ (\n  SELECT employee_id FROM ch8_employees\n  WHERE department = '영업부'\n);",a:["IN","= ANY"],
+ e:"서브쿼리가 영업부 직원 4명의 ID를 돌려주므로 목록 안에 있는지 확인하는 <code class='i'>IN</code>을 씁니다. 이런 서브쿼리를 다중행 서브쿼리라고 합니다.",
+ sql:"SELECT customer_name\nFROM ch8_customers\nWHERE account_manager_id IN (\n  SELECT employee_id FROM ch8_employees\n  WHERE department = '영업부'\n);"},
+{ch:8,type:"num",t:["ch8_employees","ch8_customers"],q:"앞 문항의 쿼리(빈칸에 IN)를 실행하면 몇 행이 나올까요?",code:"SELECT customer_name\nFROM ch8_customers\nWHERE account_manager_id IN (\n  SELECT employee_id FROM ch8_employees\n  WHERE department = '영업부'\n);",a:3,
+ e:"영업부 직원은 E1005~E1008입니다. 이들이 담당하는 고객은 (주)삼성전자(E1005), LG화학(E1007), SK이노베이션(E1006) 세 곳입니다. 강민호(E1008)는 담당 고객이 없습니다."},
+{ch:8,type:"mc",t:["ch8_employees"],q:"다음 쿼리 결과 중 인사부 직원의 이름은?",code:"SELECT employee_name, department, salary\nFROM ch8_employees\nWHERE (department, salary) IN (\n  SELECT department, MAX(salary)\n  FROM ch8_employees\n  GROUP BY department\n);",
+ o:["서지우","임하늘","조은비","정민준"],a:3,plain:true,
+ e:"서브쿼리가 (부서, 최고 급여) 쌍을 돌려주는 다중열 서브쿼리입니다. 인사부의 최고 급여는 580000이고 그 주인은 정민준입니다. 결과에는 부서별로 김철수, 이영희, 정민준이 나옵니다."},
+{ch:8,type:"num",t:["ch8_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT department\nFROM ch8_employees\nGROUP BY department\nHAVING AVG(salary) > (SELECT AVG(salary) FROM ch8_employees);",a:1,
+ e:"회사 평균은 약 499,167원이고 부서 평균은 개발부 557,500, 영업부 492,500, 인사부 447,500원입니다. 회사 평균보다 높은 부서는 개발부 하나입니다. 서브쿼리는 HAVING 절에서도 쓸 수 있습니다."},
+{ch:8,type:"mc",t:["ch8_employees"],q:"다음 쿼리를 실행하면 어떻게 될까요?",code:"SELECT employee_name\nFROM ch8_employees\nWHERE employee_id = (\n  SELECT employee_id FROM ch8_employees\n  WHERE department = '영업부'\n);",
+ o:["영업부 직원 4명이 조회된다","첫 번째 영업부 직원만 조회된다","오류가 발생한다","빈 결과가 나온다"],a:2,plain:true,
+ e:"= 는 값 하나와 비교하는 연산자인데 서브쿼리가 4개의 행을 돌려주어 'more than one row returned by a subquery' 오류가 납니다. 여러 행을 돌려주는 서브쿼리에는 IN을 써야 합니다."},
+
+/* 마무리 연습: GROUP BY, ORDER BY, HAVING (ch6_employees 7명 기준) */
+{ch:"P6",lv:"초급",type:"mc",t:[],q:"같은 값을 가진 행끼리 하나의 그룹으로 묶을 때 쓰는 절은?",
+ o:["ORDER BY","GROUP BY","HAVING","WHERE"],a:1,
+ e:"<code class='i'>GROUP BY</code>는 같은 값을 가진 행을 한 그룹으로 묶습니다. 묶은 뒤에는 COUNT, AVG, SUM, MAX, MIN 같은 그룹 함수로 그룹마다 통계를 냅니다."},
+{ch:"P6",lv:"초급",type:"num",t:["ch6_employees"],q:"결과에서 영업부의 직원수는 얼마인가요?",code:"SELECT department, COUNT(*) AS 직원수\nFROM ch6_employees\nGROUP BY department;",a:3,
+ e:"영업부는 이준호, 정수진, 최지원 세 명입니다. COUNT(*)는 그룹에 들어 있는 행의 개수를 셉니다. 결과는 개발부 2, 영업부 3, 인사부 2입니다."},
+{ch:"P6",lv:"초급",type:"num",t:["ch6_employees"],q:"결과에서 개발부의 평균급여는 얼마인가요?",code:"SELECT department, AVG(salary) AS 평균급여\nFROM ch6_employees\nGROUP BY department;",a:600000,
+ e:"개발부는 김영수(580000)와 박미나(620000)이므로 (580000 + 620000) ÷ 2 = 600000입니다. AVG()는 그룹의 평균을 구합니다."},
+{ch:"P6",lv:"초급",type:"blank",t:["ch6_employees"],q:"부서별로 가장 높은 급여를 구하려 합니다. 빈칸에 들어갈 함수 이름을 입력하세요.",code:"SELECT department, ___(salary) AS 최고급여\nFROM ch6_employees\nGROUP BY department;",a:["MAX"],
+ e:"MAX()는 그룹에서 가장 큰 값, MIN()은 가장 작은 값을 돌려줍니다. 결과는 개발부 620000, 영업부 550000, 인사부 580000입니다.",
+ sql:"SELECT department, MAX(salary) AS 최고급여\nFROM ch6_employees\nGROUP BY department;"},
+{ch:"P6",lv:"초급",type:"blank",t:["ch6_employees"],q:"급여가 높은 직원부터 보이도록 정렬하려 합니다. 빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT name, department, salary\nFROM ch6_employees\nORDER BY salary ___;",a:["DESC"],
+ e:"<code class='i'>DESC</code>는 내림차순(큰 값부터), <code class='i'>ASC</code>는 오름차순(작은 값부터)입니다. 아무것도 쓰지 않으면 ASC로 정렬됩니다.",
+ sql:"SELECT name, department, salary\nFROM ch6_employees\nORDER BY salary DESC;"},
+{ch:"P6",lv:"초급",type:"mc",t:["ch6_employees"],q:"다음 쿼리 결과에서 맨 위에 나오는 이름은?",code:"SELECT name, salary\nFROM ch6_employees\nORDER BY salary ASC;",
+ o:["박미나","최지원","강다은","김영수"],a:2,plain:true,
+ e:"ASC는 작은 값부터 정렬합니다. 급여가 가장 낮은 직원은 강다은(480000)이고, 그다음이 최지원(490000)입니다."},
+{ch:"P6",lv:"초급",type:"blank",t:["ch6_employees"],q:"평균급여가 550000 이상인 부서만 남기려 합니다. 빈칸에 들어갈 절을 입력하세요.",code:"SELECT department, AVG(salary) AS 평균급여\nFROM ch6_employees\nGROUP BY department\n___ AVG(salary) >= 550000;",a:["HAVING"],
+ e:"그룹으로 묶은 뒤 그룹에 조건을 걸 때는 <code class='i'>HAVING</code>을 씁니다. WHERE는 묶기 전의 행 하나하나에 거는 조건이라 AVG() 같은 그룹 함수를 쓸 수 없습니다.",
+ sql:"SELECT department, AVG(salary) AS 평균급여\nFROM ch6_employees\nGROUP BY department\nHAVING AVG(salary) >= 550000;"},
+{ch:"P6",lv:"초급",type:"blank",t:["ch6_employees"],q:"부서별 직원 수를 세려 합니다. 빈칸에 들어갈 함수 이름을 입력하세요.",code:"SELECT department, ___(*) AS 직원수\nFROM ch6_employees\nGROUP BY department;",a:["COUNT"],
+ e:"COUNT(*)는 그룹에 들어 있는 행의 개수를 셉니다. 결과는 개발부 2, 영업부 3, 인사부 2입니다.",
+ sql:"SELECT department, COUNT(*) AS 직원수\nFROM ch6_employees\nGROUP BY department;"},
+{ch:"P6",lv:"초급",type:"num",t:["ch6_employees"],q:"결과에서 개발부의 평균나이는 얼마인가요?",code:"SELECT department, AVG(age) AS 평균나이\nFROM ch6_employees\nGROUP BY department;",a:32.5,
+ e:"개발부는 김영수(32)와 박미나(33)이므로 (32 + 33) ÷ 2 = 32.5입니다. 결과는 개발부 32.5, 영업부 35.0, 인사부 38.5입니다."},
+{ch:"P6",lv:"초급",type:"num",t:["ch6_employees"],q:"결과에서 인사부의 급여합계는 얼마인가요?",code:"SELECT department, SUM(salary) AS 급여합계\nFROM ch6_employees\nGROUP BY department;",a:1060000,
+ e:"인사부는 한승민(580000)과 강다은(480000)이므로 580000 + 480000 = 1060000입니다. SUM()은 그룹의 합계를 구합니다."},
+{ch:"P6",lv:"초급",type:"mc",t:["ch6_employees"],q:"다음 쿼리 결과에서 맨 위에 나오는 이름은?",code:"SELECT name, salary\nFROM ch6_employees\nWHERE department = '영업부'\nORDER BY salary DESC;",
+ o:["최지원","정수진","박미나","이준호"],a:3,plain:true,
+ e:"WHERE로 영업부 세 명만 남긴 뒤 급여가 큰 순서로 정렬합니다. 이준호(550000), 정수진(510000), 최지원(490000) 순서입니다. 박미나는 개발부라서 결과에 없습니다."},
+{ch:"P6",lv:"중급",type:"num",t:["ch6_employees"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT department, AVG(salary) AS 평균급여\nFROM ch6_employees\nGROUP BY department\nHAVING AVG(salary) >= 550000;",a:1,
+ e:"부서별 평균급여는 개발부 600000, 영업부 약 516667, 인사부 530000입니다. 550000 이상은 개발부 하나뿐이라 1행입니다. 인사부(530000)는 조건에 못 미칩니다."},
+{ch:"P6",lv:"중급",type:"mc",t:["ch6_employees"],q:"정렬 기준이 두 개입니다. 결과에서 맨 위에 나오는 이름은?",code:"SELECT name, department, salary\nFROM ch6_employees\nORDER BY department, salary DESC;",
+ o:["김영수","박미나","이준호","한승민"],a:1,plain:true,
+ e:"왼쪽 기준부터 적용합니다. 먼저 department 오름차순(개발부 → 영업부 → 인사부)으로 정렬하고, 같은 부서 안에서는 salary가 큰 순서로 정렬합니다. 개발부에서 급여가 가장 높은 박미나(620000)가 맨 위에 옵니다."},
+{ch:"P6",lv:"중급",type:"mc",t:[],q:"한 쿼리에 네 절을 모두 쓸 때 올바른 순서는?",
+ o:["WHERE → GROUP BY → HAVING → ORDER BY","GROUP BY → WHERE → HAVING → ORDER BY","WHERE → HAVING → GROUP BY → ORDER BY","ORDER BY → WHERE → GROUP BY → HAVING"],a:0,plain:true,
+ e:"SELECT, FROM 다음에 WHERE(행 거르기) → GROUP BY(묶기) → HAVING(그룹 거르기) → ORDER BY(정렬) 순서로 씁니다. ORDER BY는 항상 쿼리의 마지막 절입니다.",
+ sql:"SELECT department, AVG(salary) AS 평균급여\nFROM ch6_employees\nWHERE age >= 33\nGROUP BY department\nHAVING AVG(salary) >= 500000\nORDER BY 평균급여 DESC;"},
+
+{ch:"P6",lv:"중급",type:"mc",t:["ch6_employees"],q:"부서별 평균급여를 구해 높은 순으로 정렬했습니다. 두 번째 행에 나오는 부서는?",code:"SELECT department, AVG(salary) AS 평균급여\nFROM ch6_employees\nGROUP BY department\nORDER BY 평균급여 DESC;",
+ o:["개발부","영업부","인사부","결과가 한 행뿐이다"],a:2,plain:true,
+ e:"평균급여는 개발부 600000, 인사부 530000, 영업부 약 516667입니다. 내림차순이므로 개발부, 인사부, 영업부 순서로 나옵니다. GROUP BY로 묶은 결과도 ORDER BY로 정렬할 수 있고, AS로 붙인 별칭을 정렬 기준으로 쓸 수 있습니다."},
+
+/* 10단원 연습: JOIN (밴드, 직원·부서·프로젝트 테이블 기준) */
+{ch:"P7",lv:"초급",type:"mc",t:[],q:"두 테이블을 공통된 열로 연결해 한 번에 조회할 때 쓰는 것은?",
+ o:["GROUP BY","ORDER BY","JOIN","HAVING"],a:2,
+ e:"<code class='i'>JOIN</code>은 두 테이블을 공통된 열(예: band_id)로 이어 붙여 하나의 결과로 보여 줍니다. 나누어 저장한 데이터를 다시 합쳐 볼 때 씁니다."},
+{ch:"P7",lv:"초급",type:"blank",t:["ch7_band","ch7_band_member"],q:"밴드와 멤버를 연결하려 합니다. 빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT b.band_name AS 밴드명, bm.band_name AS 멤버명\nFROM ch7_band b\n___ ch7_band_member bm ON b.band_id = bm.band_id;",a:["JOIN","INNER JOIN"],
+ e:"<code class='i'>FROM 테이블1 JOIN 테이블2 ON 연결 조건</code> 형식입니다. 두 테이블에 모두 있는 band_id가 같은 행끼리 연결됩니다.",
+ sql:"SELECT b.band_name AS 밴드명, bm.band_name AS 멤버명\nFROM ch7_band b\nJOIN ch7_band_member bm ON b.band_id = bm.band_id;"},
+{ch:"P7",lv:"초급",type:"num",t:["ch7_band","ch7_band_member"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT b.band_name AS 밴드명, bm.band_name AS 멤버명\nFROM ch7_band b\nJOIN ch7_band_member bm ON b.band_id = bm.band_id;",a:6,
+ e:"멤버 6명이 각자 자기 밴드와 연결되어 6행이 나옵니다. 방탄소년단 2명(RM, 진), 블랙핑크 2명(제니, 리사), 뉴진스 2명(해린, 민지)입니다."},
+{ch:"P7",lv:"초급",type:"mc",t:[],q:"FROM ch7_band b 에서 b는 무엇인가요?",
+ o:["테이블의 별칭(짧은 이름)","새로 만든 테이블","열 이름","정렬 기준"],a:0,plain:true,
+ e:"테이블 이름 뒤에 짧은 이름을 붙이면 별칭이 됩니다. 이후에는 b.band_name처럼 '별칭.열이름'으로 어느 테이블의 열인지 구분합니다. 두 테이블에 같은 이름의 열이 있을 때 꼭 필요합니다."},
+{ch:"P7",lv:"초급",type:"blank",t:["ch7_band","ch7_band_member"],q:"JOIN 대신 쉼표로 두 테이블을 나열했습니다. 연결 조건을 쓰는 빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT b.band_name AS 밴드명, bm.band_name AS 멤버명\nFROM ch7_band b, ch7_band_member bm\n___ b.band_id = bm.band_id;",a:["WHERE"],
+ e:"FROM에 테이블을 쉼표로 나열하면 연결 조건은 <code class='i'>WHERE</code>에 씁니다. 결과는 JOIN ... ON으로 쓴 쿼리와 같습니다. 조건을 빠뜨리면 모든 행이 서로 짝지어져 3 × 6 = 18행이 나오니 주의하세요.",
+ sql:"SELECT b.band_name AS 밴드명, bm.band_name AS 멤버명\nFROM ch7_band b, ch7_band_member bm\nWHERE b.band_id = bm.band_id;"},
+{ch:"P7",lv:"초급",type:"mc",t:["ch7_employees","ch7_departments"],q:"다음 쿼리 결과의 DepartmentName은?",code:"SELECT e.FirstName, e.LastName, d.DepartmentName\nFROM ch7_employees e\nJOIN ch7_departments d ON e.DepartmentID = d.DepartmentID\nWHERE e.FirstName = 'David';",
+ o:["Purchase","HR","Marketing","Finance"],a:3,plain:true,
+ e:"David Lee의 DepartmentID는 50입니다. ch7_departments에서 50번 부서를 찾으면 Finance입니다. 직원 테이블에는 부서 번호만 있고, 부서 이름은 JOIN으로 가져옵니다."},
+{ch:"P7",lv:"초급",type:"num",t:["ch7_employees","ch7_departments"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT e.FirstName, d.Location\nFROM ch7_employees e\nJOIN ch7_departments d ON e.DepartmentID = d.DepartmentID\nWHERE d.Location = '서울';",a:2,
+ e:"서울에 있는 부서는 Purchase(10)와 Finance(50)입니다. 이 부서의 직원은 John(10)과 David(50) 두 명입니다. JOIN으로 연결한 뒤 WHERE로 한 번 더 걸러 냅니다."},
+{ch:"P7",lv:"초급",type:"blank",t:["ch7_departments","ch7_projects"],q:"프로젝트가 없는 부서도 빠짐없이 보이게 하려 합니다. 빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT d.DepartmentName, p.ProjectName\nFROM ch7_departments d\n___ JOIN ch7_projects p ON d.DepartmentID = p.DepartmentID;",a:["LEFT","LEFT OUTER"],
+ e:"<code class='i'>LEFT JOIN</code>은 왼쪽 테이블(부서)의 행을 모두 남깁니다. 프로젝트가 없는 30번 HR(대전)도 결과에 나오고, ProjectName은 NULL로 채워집니다. 그냥 JOIN이면 이 부서는 빠집니다.",
+ sql:"SELECT d.DepartmentName, p.ProjectName\nFROM ch7_departments d\nLEFT JOIN ch7_projects p ON d.DepartmentID = p.DepartmentID;"},
+{ch:"P7",lv:"초급",type:"mc",t:[],q:"JOIN으로 두 테이블을 연결할 때, 연결 조건 앞에 쓰는 키워드는?",
+ o:["IN","ON","AS","BY"],a:1,
+ e:"<code class='i'>JOIN 테이블 ON 조건</code> 형식으로 씁니다. ON 뒤에는 보통 두 테이블에 공통으로 있는 열이 같다는 조건(예: b.band_id = bm.band_id)을 씁니다."},
+{ch:"P7",lv:"초급",type:"mc",t:["ch7_band","ch7_band_member"],q:"다음 쿼리 결과의 밴드명은?",code:"SELECT b.band_name AS 밴드명, bm.band_name AS 멤버명\nFROM ch7_band b\nJOIN ch7_band_member bm ON b.band_id = bm.band_id\nWHERE bm.band_name = '해린';",
+ o:["방탄소년단","블랙핑크","뉴진스","결과가 없다"],a:2,plain:true,
+ e:"해린의 band_id는 3이고, ch7_band에서 3번은 뉴진스입니다. ch7_band_member의 band_name 열에는 멤버 이름이 들어 있어서 bm.band_name = '해린'으로 찾습니다."},
+{ch:"P7",lv:"초급",type:"num",t:["ch7_employees","ch7_departments"],q:"다음 쿼리의 결과는 몇 행인가요?",code:"SELECT e.FirstName, e.LastName, d.DepartmentName\nFROM ch7_employees e\nJOIN ch7_departments d ON e.DepartmentID = d.DepartmentID;",a:5,
+ e:"직원 5명 모두 자기 부서 번호와 같은 부서가 하나씩 있어서 5행이 나옵니다. 직원 한 명당 부서 이름이 하나씩 붙습니다."},
+{ch:"P7",lv:"초급",type:"mc",t:["ch7_projects","ch7_departments"],q:"다음 쿼리 결과의 DepartmentName은?",code:"SELECT p.ProjectName, d.DepartmentName\nFROM ch7_projects p\nJOIN ch7_departments d ON p.DepartmentID = d.DepartmentID\nWHERE p.ProjectName = '신입 채용';",
+ o:["Purchase","HR","Marketing","Finance"],a:1,plain:true,
+ e:"'신입 채용' 프로젝트의 DepartmentID는 20입니다. ch7_departments에서 20번 부서는 HR(인천)입니다."},
+{ch:"P7",lv:"중급",type:"num",t:["ch7_departments","ch7_projects"],q:"부서 이름별 프로젝트 수를 구했습니다. 결과는 몇 행인가요?",code:"SELECT d.DepartmentName, COUNT(p.ProjectID) AS ProjectCount\nFROM ch7_departments d\nLEFT JOIN ch7_projects p ON d.DepartmentID = p.DepartmentID\nGROUP BY d.DepartmentName;",a:4,
+ e:"부서는 5개지만 DepartmentName으로 묶으면 HR(20번, 30번)이 한 그룹이 되어 Purchase, HR, Marketing, Finance 4행이 나옵니다. 프로젝트 수는 Purchase 1, HR 1, Marketing 2, Finance 1입니다."},
+{ch:"P7",lv:"중급",type:"num",t:["ch7_departments","ch7_projects"],q:"프로젝트 예산이 부서 예산의 20% 이상인 프로젝트는 몇 개인가요?",code:"SELECT p.ProjectName, d.DepartmentName, p.Budget, d.Budget AS DepartmentBudget\nFROM ch7_projects p\nJOIN ch7_departments d ON p.DepartmentID = d.DepartmentID\nWHERE p.Budget >= d.Budget * 0.2;",a:3,
+ e:"부서 예산의 20%는 Marketing 120000, Finance 160000, HR(20번) 60000, Purchase 100000입니다. 웹사이트 리뉴얼(120000), 마케팅 캠페인(150000), ERP 시스템 도입(250000) 세 개가 기준 이상이고, 신입 채용(50000)과 재고 관리 최적화(80000)는 못 미칩니다. 두 테이블 모두 Budget 열이 있어 p.와 d.로 구분합니다."},
+{ch:"P7",lv:"중급",type:"num",t:["ch7_employees","ch7_departments","ch7_projects"],q:"세 테이블을 연결했습니다. 결과는 몇 행인가요?",code:"SELECT e.FirstName, d.DepartmentName, p.ProjectName\nFROM ch7_employees e\nJOIN ch7_departments d ON e.DepartmentID = d.DepartmentID\nJOIN ch7_projects p ON d.DepartmentID = p.DepartmentID\nORDER BY e.LastName, p.ProjectName;",a:5,
+ e:"직원 → 부서 → 프로젝트 순서로 이어 붙입니다. John(Purchase) 1개, Jane(HR 20번) 1개, Emily(Marketing) 2개, David(Finance) 1개로 모두 5행입니다. Mike의 부서(HR 30번)에는 프로젝트가 없어서 결과에서 빠집니다."},
+
+/* 11단원 종합정리: 서바이벌 오디션 (fin_team, fin_trainee) */
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"결승 진출 기준은 9000표 이상입니다. 몇 명이 진출하나요?",code:"SELECT name, votes\nFROM fin_trainee\nWHERE votes >= 9000;",a:4,
+ e:"9000표 이상은 하루(9800), 리오(12500), 카이라(11000), 이든(9100) 네 명입니다. WHERE는 조건에 맞는 행만 남깁니다."},
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"랩 또는 댄스 포지션인 연습생은 몇 명인가요?",code:"SELECT name, position\nFROM fin_trainee\nWHERE position IN ('랩', '댄스');",a:6,
+ e:"IN은 목록 중 하나와 같으면 참입니다. 랩 3명(세아, 카이라, 솔)과 댄스 3명(리오, 미나, 이든)을 합해 6명입니다. position = '랩' OR position = '댄스'와 같은 뜻입니다."},
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"나이가 18세부터 20세까지인 연습생은 몇 명인가요?",code:"SELECT name, age\nFROM fin_trainee\nWHERE age BETWEEN 18 AND 20;",a:5,
+ e:"BETWEEN은 양 끝값을 포함합니다. 미나(18), 도윤(19), 이든(19), 세아(20), 카이라(20) 다섯 명입니다. 나비(17)는 범위 밖입니다."},
+{ch:"P8",lv:"초급",type:"mc",t:["fin_trainee"],q:"아직 팀이 정해지지 않은 연습생(team_id가 비어 있음)을 찾는 올바른 조건은?",
+ o:["WHERE team_id = NULL","WHERE team_id = 0","WHERE team_id IS NULL","WHERE team_id = ''"],a:2,
+ e:"NULL은 '값이 없음'이라는 뜻이어서 = 로 비교할 수 없고 <code class='i'>IS NULL</code>로 찾습니다. 결과는 개인 연습생 나비 한 명입니다.",
+ sql:"SELECT name FROM fin_trainee\nWHERE team_id IS NULL;"},
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"보컬이면서 7000표 이상을 받은 연습생은 몇 명인가요?",code:"SELECT name, votes\nFROM fin_trainee\nWHERE position = '보컬' AND votes >= 7000;",a:2,
+ e:"AND는 두 조건을 모두 만족해야 합니다. 보컬 4명 중 7000표 이상은 하루(9800)와 도윤(7200) 두 명입니다. 준(6300)과 나비(3900)는 빠집니다."},
+{ch:"P8",lv:"초급",type:"mc",t:["fin_trainee"],q:"현재 득표 1위는 누구인가요?",code:"SELECT name, votes\nFROM fin_trainee\nORDER BY votes DESC\nLIMIT 1;",
+ o:["하루","리오","카이라","이든"],a:1,plain:true,
+ e:"득표수가 큰 순서로 정렬한 뒤 LIMIT 1로 맨 위 한 행만 가져옵니다. 1위는 리오(12500)이고, 2위 카이라(11000), 3위 하루(9800)입니다."},
+{ch:"P8",lv:"초급",type:"blank",t:["fin_trainee"],q:"득표 상위 3명만 발표하려 합니다. 빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT name, votes\nFROM fin_trainee\nORDER BY votes DESC\n___ 3;",a:["LIMIT"],
+ e:"<code class='i'>LIMIT n</code>은 결과에서 위쪽 n행만 보여 줍니다. ORDER BY와 함께 쓰면 '상위 몇 명'을 뽑을 수 있습니다. 결과는 리오, 카이라, 하루입니다.",
+ sql:"SELECT name, votes\nFROM fin_trainee\nORDER BY votes DESC\nLIMIT 3;"},
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"1번 팀(새벽감성) 연습생들의 득표 합계는 얼마인가요?",code:"SELECT SUM(votes)\nFROM fin_trainee\nWHERE team_id = 1;",a:22100,
+ e:"1번 팀은 하루(9800), 도윤(7200), 세아(5100)이므로 9800 + 7200 + 5100 = 22100입니다. SUM()은 합계를 구하는 그룹 함수입니다."},
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"연습생 전체의 평균 득표수는 얼마인가요?",code:"SELECT ROUND(AVG(votes))\nFROM fin_trainee;",a:7800,
+ e:"10명의 득표 합계는 78000이고 10으로 나누면 7800입니다. AVG()로 평균을 구하고 ROUND()로 소수점을 정리했습니다."},
+{ch:"P8",lv:"초급",type:"num",t:["fin_trainee"],q:"포지션별 인원을 센 결과에서 보컬은 몇 명인가요?",code:"SELECT position, COUNT(*) AS 인원\nFROM fin_trainee\nGROUP BY position;",a:4,
+ e:"보컬은 하루, 도윤, 준, 나비 네 명입니다. 결과는 보컬 4, 랩 3, 댄스 3으로 세 행이 나옵니다."},
+{ch:"P8",lv:"초급",type:"blank",t:["fin_trainee"],q:"팀별 득표 합계를 구하려 합니다. 빈칸에 들어갈 함수 이름을 입력하세요.",code:"SELECT team_id, ___(votes) AS 총득표\nFROM fin_trainee\nGROUP BY team_id;",a:["SUM"],
+ e:"GROUP BY team_id로 팀별로 묶고 SUM()으로 합계를 구합니다. 1번 팀 22100, 2번 팀 27200, 3번 팀 24800이고, 팀이 없는 나비(NULL)도 한 그룹(3900)으로 나옵니다.",
+ sql:"SELECT team_id, SUM(votes) AS 총득표\nFROM fin_trainee\nGROUP BY team_id;"},
+{ch:"P8",lv:"중급",type:"num",t:["fin_trainee"],q:"COUNT(*)가 아니라 COUNT(team_id)입니다. 결과는 얼마인가요?",code:"SELECT COUNT(team_id)\nFROM fin_trainee;",a:9,
+ e:"COUNT(*)는 모든 행을 세어 10이지만, COUNT(열)은 그 열이 NULL이 아닌 행만 셉니다. 나비의 team_id가 NULL이라 9가 나옵니다.",
+ sql:"SELECT COUNT(*) AS 전체, COUNT(team_id) AS 팀있는인원\nFROM fin_trainee;"},
+{ch:"P8",lv:"중급",type:"num",t:["fin_trainee"],q:"평균 득표가 8000 이상인 포지션은 몇 개인가요?",code:"SELECT position, AVG(votes) AS 평균득표\nFROM fin_trainee\nGROUP BY position\nHAVING AVG(votes) >= 8000;",a:1,
+ e:"포지션별 평균은 댄스 10000, 랩 약 6933, 보컬 6800입니다. 8000 이상은 댄스 하나뿐입니다. 그룹 함수에 거는 조건이라 WHERE가 아니라 HAVING을 씁니다."},
+{ch:"P8",lv:"초급",type:"blank",t:["fin_trainee","fin_team"],q:"연습생 이름 옆에 팀 이름을 붙이려 합니다. 빈칸에 들어갈 키워드를 입력하세요.",code:"SELECT tr.name, t.team_name\nFROM fin_trainee tr\nJOIN fin_team t ___ tr.team_id = t.team_id;",a:["ON"],
+ e:"JOIN 뒤의 <code class='i'>ON</code>에 두 테이블을 잇는 조건을 씁니다. 두 테이블에 공통으로 있는 team_id가 연결 고리입니다. tr과 t는 테이블 별칭입니다.",
+ sql:"SELECT tr.name, t.team_name\nFROM fin_trainee tr\nJOIN fin_team t ON tr.team_id = t.team_id;"},
+{ch:"P8",lv:"초급",type:"mc",t:["fin_trainee","fin_team"],q:"카이라가 속한 팀의 이름은?",code:"SELECT tr.name, t.team_name\nFROM fin_trainee tr\nJOIN fin_team t ON tr.team_id = t.team_id\nWHERE tr.name = '카이라';",
+ o:["새벽감성","불꽃댄스","미스터리","힙합전사"],a:3,plain:true,
+ e:"카이라의 team_id는 3이고, fin_team에서 3번 팀은 힙합전사입니다. 연습생 테이블에는 팀 번호만 있고 팀 이름은 JOIN으로 가져옵니다."},
+{ch:"P8",lv:"중급",type:"num",t:["fin_trainee","fin_team"],q:"연습생은 10명입니다. 다음 쿼리의 결과는 몇 행인가요?",code:"SELECT tr.name, t.team_name\nFROM fin_trainee tr\nJOIN fin_team t ON tr.team_id = t.team_id;",a:9,
+ e:"JOIN(INNER JOIN)은 양쪽에 짝이 있는 행만 남깁니다. 나비는 team_id가 NULL이라 짝이 되는 팀이 없어 빠지고 9행이 나옵니다. 나비까지 보려면 fin_trainee를 왼쪽에 두고 LEFT JOIN을 씁니다."},
+{ch:"P8",lv:"중급",type:"mc",t:["fin_team","fin_trainee"],q:"연습생이 한 명도 배정되지 않은 팀은?",code:"SELECT t.team_name\nFROM fin_team t\nLEFT JOIN fin_trainee tr ON t.team_id = tr.team_id\nWHERE tr.trainee_id IS NULL;",
+ o:["새벽감성","불꽃댄스","힙합전사","미스터리"],a:3,plain:true,
+ e:"LEFT JOIN은 왼쪽 테이블(팀)의 행을 모두 남기고, 짝이 없으면 오른쪽 열을 NULL로 채웁니다. 그중 trainee_id가 NULL인 행만 고르면 연습생이 없는 팀, 즉 4번 미스터리가 나옵니다."},
+{ch:"P8",lv:"중급",type:"mc",t:["fin_team","fin_trainee"],q:"팀별 득표 합계가 가장 높은 우승 후보 팀은?",code:"SELECT t.team_name, SUM(tr.votes) AS 총득표\nFROM fin_team t\nJOIN fin_trainee tr ON t.team_id = tr.team_id\nGROUP BY t.team_name\nORDER BY 총득표 DESC\nLIMIT 1;",
+ o:["새벽감성","불꽃댄스","힙합전사","미스터리"],a:1,plain:true,
+ e:"JOIN으로 팀 이름을 붙이고, GROUP BY로 팀별로 묶어 SUM을 구한 뒤, 큰 순서로 정렬해 맨 위 한 행을 가져옵니다. 불꽃댄스 27200, 힙합전사 24800, 새벽감성 22100이므로 불꽃댄스입니다. 이번 학기에 배운 절이 한 쿼리에 모두 들어 있습니다."},
+{ch:"P8",lv:"중급",type:"num",t:["fin_trainee"],q:"전체 평균보다 표를 많이 받은 연습생은 몇 명인가요?",code:"SELECT name, votes\nFROM fin_trainee\nWHERE votes > (SELECT AVG(votes) FROM fin_trainee);",a:5,
+ e:"괄호 안의 서브쿼리가 먼저 전체 평균 7800을 구합니다. 이보다 많이 받은 연습생은 하루(9800), 리오(12500), 미나(8400), 카이라(11000), 이든(9100) 다섯 명입니다."},
+{ch:"P8",lv:"중급",type:"mc",t:["fin_trainee"],q:"연습 기간이 가장 긴 연습생은 누구인가요?",code:"SELECT name, train_months\nFROM fin_trainee\nWHERE train_months = (SELECT MAX(train_months) FROM fin_trainee);",
+ o:["리오","준","솔","하루"],a:2,plain:true,
+ e:"서브쿼리가 가장 긴 연습 기간인 40개월을 구하고, 바깥 쿼리가 그 값을 가진 연습생을 찾습니다. 40개월은 솔입니다. 득표는 9위지만 연습 기간은 1위입니다."}
+];
+
+/* ---------------- 상태 ---------------- */
+const KEY = "sql-beginner-50:v1";
+let state = {cur:0, ans:{}};
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.ans) state = s; } catch(e) {}
+if (!state.v2){ Object.keys(state.ans).forEach(k => { if (Number(k) >= 60) delete state.ans[k]; }); if (state.cur >= 60) state.cur = 0; state.v2 = true; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------------- 채점 ---------------- */
+const normText = s => String(s).toUpperCase().replace(/[;'"`]/g,"").replace(/\s+/g," ").trim();
+const normNum = s => { const x = parseFloat(String(s).replace(/[,\s원]/g,"")); return isNaN(x) ? null : x; };
+function check(q, v){
+  if (q.type === "mc") return v === q.a;
+  if (q.type === "blank") return q.a.some(a => normText(a) === normText(v));
+  const x = normNum(v); return x !== null && Math.abs(x - q.a) < 1e-6;
+}
+function answerText(q){
+  if (q.type === "mc") return String.fromCharCode(65 + q.a) + ". " + q.o[q.a];
+  if (q.type === "blank") return q.a[0];
+  return Number(q.a).toLocaleString("ko-KR");
+}
+
+/* ---------------- 렌더링 ---------------- */
+function renderNav(){
+  const rows = Object.keys(CH).map(ch => {
+    const cells = Q.map((q,i) => q.ch == ch ? i : -1).filter(i => i >= 0).map(i => {
+      const a = state.ans[i]; const cls = ["cell", a ? (a.ok ? "ok" : "bad") : "", i === state.cur ? "cur" : ""].join(" ");
+      const lab = `${i+1}번 ${a ? (a.ok ? "정답" : "오답") : "안 푼 문항"}`;
+      return `<button class="${cls}" data-i="${i}" aria-label="${lab}">${i+1}</button>`;
+    }).join("");
+    const done = Q.filter((q,i) => q.ch == ch && state.ans[i]).length;
+    const total = Q.filter(q => q.ch == ch).length;
+    return `<tr><th class="ch" data-ch="${ch}">${chName(ch)}</th><th>${done}/${total}${done ? ` <button class="redo" data-redo="${ch}">다시 풀기</button>` : ""}</th><td><div class="cells">${cells}</div></td></tr>`;
+  }).join("");
+  $("#nav").innerHTML = rows;
+  const vals = Object.values(state.ans);
+  $("#sOk").textContent = vals.filter(a => a.ok).length;
+  $("#sDone").textContent = vals.length;
+}
+
+function codeHTML(code){
+  return esc(code).replace(/___/g, '<span class="blank">&nbsp;?&nbsp;</span>');
+}
+
+function renderQ(){
+  const i = state.cur, q = Q[i], a = state.ans[i];
+  let body = `<div class="qhead"><span class="qnum">${i+1}</span><span class="qch">${chName(q.ch)}</span>${q.lv ? `<span class="lv ${q.lv === "중급" ? "mid" : ""}">${q.lv}</span>` : ""}</div>
+    <p class="qtext">${esc(q.q)}</p>`;
+  if (q.code) body += `<pre>${codeHTML(q.code)}</pre>`;
+
+  if (q.type === "mc"){
+    body += `<div class="opts" role="radiogroup">` + q.o.map((o,k) => {
+      let cls = "opt";
+      if (a){ if (k === q.a) cls += " right"; else if (k === a.v) cls += " wrong"; }
+      return `<button class="${cls}" data-k="${k}" role="radio" aria-checked="${a && a.v===k}" ${a?"disabled":""}>
+        <span class="k">${String.fromCharCode(65+k)}</span><span class="t ${q.plain?"plain":""}">${esc(o)}</span></button>`;
+    }).join("") + `</div>`;
+  } else {
+    const ph = q.type === "num" ? "숫자로 입력 (예: 3, 58500)" : "답을 입력하세요";
+    body += `<div class="answer-row"><input id="inp" type="text" autocomplete="off" spellcheck="false" placeholder="${ph}" aria-label="답 입력" value="${a?esc(a.v):""}" ${a?"disabled":""}></div>`;
+    if (q.type === "num") body += `<p class="hint">쉼표는 넣어도 되고 빼도 됩니다.</p>`;
+  }
+
+  body += `<div class="actions">
+    <button class="btn ghost" id="prev" ${i===0?"disabled":""}>이전 문항</button>
+    ${a ? `<button class="btn ghost" id="retry">다시 풀기</button>` : `<button class="btn" id="chk">정답 확인</button>`}
+    <span class="spacer"></span>
+    <button class="btn ghost" id="next" ${i===Q.length-1?"disabled":""}>다음 문항</button></div>`;
+
+  if (a){
+    const sql = q.sql || q.code;
+    body += `<div class="fb ${a.ok?"ok":"bad"}">
+      <h3>${a.ok ? "정답입니다" : "오답입니다"}</h3>
+      ${a.ok ? "" : `<p>정답: <b>${esc(answerText(q))}</b>${q.type!=="mc" ? ` (입력한 답: ${esc(a.v)})` : ""}</p>`}
+      <p>${q.e}</p>
+      ${sql ? `<div class="verify"><div class="verify-head"><span>Supabase에서 직접 실행해 보기</span><button class="copy" id="copy">쿼리 복사</button></div><pre id="vsql">${esc(sql)}</pre></div>` : ""}
+    </div>`;
+  }
+  $("#qcard").innerHTML = body;
+  bindQ();
+  renderData();
+}
+
+function renderData(){
+  const q = Q[state.cur];
+  let h = `<h2>참고 데이터</h2>`;
+  if (!q.t.length){
+    h += `<p class="note">이 문항은 특정 테이블 없이 풀 수 있습니다.</p>`;
+  } else {
+    h += `<p class="note">문항에 쓰인 테이블의 실제 데이터입니다.</p>` + q.t.map(name => {
+      const tb = T[name];
+      const head = tb.cols.map(c => `<th>${esc(c)}</th>`).join("");
+      const rows = tb.rows.map(r => `<tr>${r.map(v => v===null ? `<td class="null">NULL</td>` : `<td>${esc(v)}</td>`).join("")}</tr>`).join("");
+      return `<div class="tbl"><h4>${esc(name)}</h4><div class="tscroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    }).join("");
+  }
+  $("#data").innerHTML = h;
+}
+
+let pick = null;
+function bindQ(){
+  const q = Q[state.cur];
+  pick = null;
+  document.querySelectorAll(".opt:not([disabled])").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".opt").forEach(x => { x.classList.remove("sel"); x.setAttribute("aria-checked","false"); });
+    b.classList.add("sel"); b.setAttribute("aria-checked","true"); pick = Number(b.dataset.k);
+  }));
+  const inp = $("#inp");
+  if (inp && !inp.disabled){ inp.focus({preventScroll:true}); inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); }
+  $("#chk") && $("#chk").addEventListener("click", submit);
+  $("#retry") && $("#retry").addEventListener("click", () => { delete state.ans[state.cur]; save(); renderNav(); renderQ(); });
+  $("#prev").addEventListener("click", () => go(state.cur - 1));
+  $("#next").addEventListener("click", () => go(state.cur + 1));
+  $("#copy") && $("#copy").addEventListener("click", copySql);
+}
+
+function submit(){
+  const q = Q[state.cur];
+  if (SCRIPT_URL && !who){ flash("위쪽에 학번, 이름, 이메일을 먼저 저장하세요."); return; }
+  let v;
+  if (q.type === "mc"){
+    if (pick === null){ flash("보기 중 하나를 고른 뒤 정답 확인을 누르세요."); return; }
+    v = pick;
+  } else {
+    v = ($("#inp").value || "").trim();
+    if (!v){ flash("답을 입력한 뒤 정답 확인을 누르세요."); return; }
+    if (q.type === "num" && normNum(v) === null){ flash("숫자로 입력하세요."); return; }
+  }
+  state.ans[state.cur] = {v, ok: check(q, v)};
+  sendLog(state.cur);
+  save(); renderNav(); renderQ();
+}
+
+function flash(msg){
+  let n = $("#flash");
+  if (!n){ n = document.createElement("p"); n.id = "flash"; n.className = "hint"; n.style.color = "var(--bad)"; n.style.margin = "12px 0 0"; $(".actions").after(n); }
+  n.textContent = msg;
+}
+
+function copySql(){
+  const text = $("#vsql").textContent, b = $("#copy");
+  const done = () => { b.textContent = "복사됨"; setTimeout(() => b.textContent = "쿼리 복사", 1500); };
+  try {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } catch(e){ fallback(); }
+  function fallback(){
+    const r = document.createRange(); r.selectNodeContents($("#vsql"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "선택됨, Ctrl/Cmd+C로 복사";
+  }
+}
+
+function go(i){
+  if (i < 0 || i >= Q.length) return;
+  if (Q[i].ch === "P8" && Q[state.cur].ch !== "P8") $("#sum").open = true;
+  state.cur = i; save(); renderNav(); renderQ();
+  if (window.innerWidth < 860) $("#qcard").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+$("#nav").addEventListener("click", e => {
+  const r = e.target.closest(".redo");
+  if (r){ Q.forEach((q,i) => { if (q.ch == r.dataset.redo) delete state.ans[i]; }); return go(Q.findIndex(q => q.ch == r.dataset.redo)); }
+  const c = e.target.closest(".cell"); if (c) return go(Number(c.dataset.i));
+  const h = e.target.closest("th.ch"); if (h) go(Q.findIndex(q => q.ch == h.dataset.ch));
+});
+/* ---------------- 연습 기록 저장 (Google Apps Script) ----------------
+   배포한 웹 앱 URL(.../exec)을 아래 따옴표 안에 넣으면 작동합니다. 비워 두면 저장하지 않습니다. */
+const SCRIPT_URL = "";
+const WHO_KEY = "sql-practice:who";
+let who = null;
+try { who = JSON.parse(localStorage.getItem(WHO_KEY) || "null"); } catch(e) {}
+if (who && !who.email) who = null;
+function setWhoMsg(t){ const m = $("#whoMsg"); if (m) m.textContent = t; }
+function renderWho(){
+  const box = $("#who");
+  if (!SCRIPT_URL){ box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = who
+    ? `<span><b>${esc(who.sid)} ${esc(who.name)}</b> (${esc(who.email)}) · 정답 확인을 누를 때마다 연습 기록이 저장됩니다.</span><span id="whoMsg" class="wmsg"></span><button class="copy" id="whoEdit">변경</button>`
+    : `<span>연습 기록 저장을 위해 학번, 이름, 학교 이메일을 입력하세요.</span><input id="wSid" placeholder="학번" inputmode="numeric" autocomplete="off" aria-label="학번"><input id="wName" placeholder="이름" autocomplete="off" aria-label="이름"><input id="wMail" type="email" placeholder="아이디@glab.hallym.ac.kr" autocomplete="off" aria-label="이메일" style="width:17em"><button class="btn" id="whoSave">저장</button><span id="whoMsg" class="wmsg"></span>`;
+  if (who) $("#whoEdit").addEventListener("click", () => { who = null; renderWho(); });
+  else $("#whoSave").addEventListener("click", () => {
+    const sid = $("#wSid").value.trim(), name = $("#wName").value.trim(), email = $("#wMail").value.trim().toLowerCase();
+    if (!/^\d{6,10}$/.test(sid) || !name){ setWhoMsg("학번(숫자)과 이름을 정확히 입력하세요."); return; }
+    if (!/^[a-z0-9._%+-]+@glab\.hallym\.ac\.kr$/.test(email)){ setWhoMsg("이메일은 @glab.hallym.ac.kr 주소만 쓸 수 있습니다."); return; }
+    who = {sid, name, email};
+    try { localStorage.setItem(WHO_KEY, JSON.stringify(who)); } catch(e) {}
+    renderWho();
+  });
+}
+function sendLog(i){
+  if (!SCRIPT_URL || !who) return;
+  const q = Q[i], a = state.ans[i], vals = Object.values(state.ans);
+  const data = {
+    sid: who.sid, name: who.name, email: who.email, no: i + 1, unit: chName(q.ch), level: q.lv || "", type: q.type,
+    input: q.type === "mc" ? String.fromCharCode(65 + a.v) + ". " + q.o[a.v] : String(a.v),
+    ok: a.ok, done: vals.length, right: vals.filter(x => x.ok).length, total: Q.length
+  };
+  try {
+    fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", body: JSON.stringify(data)})
+      .then(() => setWhoMsg((i + 1) + "번 기록 저장됨"), () => setWhoMsg("전송 실패: 인터넷 연결을 확인하세요"));
+  } catch(e){ setWhoMsg("전송 실패"); }
+}
+renderWho();
+
+/* ---------------- 내 풀이 기록: 화면 보기, PDF 저장(인쇄), 메일 받기 ---------------- */
+const rep = document.createElement("section");
+rep.id = "report";
+document.body.appendChild(rep);
+function reportData(){
+  const items = [];
+  Q.forEach((q,i) => {
+    const a = state.ans[i]; if (!a) return;
+    items.push({no:i+1, unit:chName(q.ch), q:q.q,
+      input: q.type === "mc" ? String.fromCharCode(65 + a.v) + ". " + q.o[a.v] : String(a.v),
+      answer: answerText(q), ok:a.ok});
+  });
+  const units = Object.keys(CH).map(ch => {
+    const idx = Q.map((q,i) => q.ch == ch ? i : -1).filter(i => i >= 0);
+    const d = idx.filter(i => state.ans[i]);
+    return {name:chName(ch), total:idx.length, done:d.length, right:d.filter(i => state.ans[i].ok).length};
+  });
+  return {items, units, done:items.length, right:items.filter(x => x.ok).length, total:Q.length};
+}
+function repMsg(t){ const m = $("#repMsg"); if (m) m.textContent = t; }
+function openReport(){
+  const r = reportData(), d = new Date(), p2 = n => String(n).padStart(2,"0");
+  const when = d.getFullYear() + "-" + p2(d.getMonth()+1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+  const rate = r.done ? Math.round(r.right / r.done * 100) : 0;
+  const canMail = SCRIPT_URL && who;
+  rep.innerHTML = `<div class="rwrap">
+    <div class="rbar">
+      <button class="btn" id="repPdf">PDF로 저장</button>
+      ${canMail ? `<button class="btn ghost" id="repMail">내 메일로 받기</button>` : ""}
+      <button class="btn ghost" id="repClose">문제로 돌아가기</button>
+    </div>
+    <p class="hint rhint" style="margin:0">PDF로 저장을 누르면 인쇄 창이 열립니다. 대상(프린터)을 'PDF로 저장'으로 고르세요. <span id="repMsg"></span></p>
+    <h1>${esc(document.title)} 풀이 기록</h1>
+    <p class="rmeta">${who ? esc(who.sid) + " " + esc(who.name) + " · " + esc(who.email) + " · " : ""}${when} 기준</p>
+    <p class="rsum">푼 문항 <b>${r.done}</b> / ${r.total} · 맞힌 문항 <b>${r.right}</b> · 정답률 <b>${rate}%</b></p>
+    <h2>단원별 진행</h2>
+    <table class="rt"><thead><tr><th>단원</th><th>푼 문항</th><th>맞힌 문항</th></tr></thead><tbody>
+      ${r.units.map(u => `<tr><td>${esc(u.name)}</td><td class="n">${u.done} / ${u.total}</td><td class="n">${u.right}</td></tr>`).join("")}
+    </tbody></table>
+    <h2>문항별 풀이</h2>
+    ${r.items.length ? `<table class="rt"><thead><tr><th>번호</th><th>문제</th><th>내 답</th><th>정답</th><th>결과</th></tr></thead><tbody>
+      ${r.items.map(x => `<tr><td class="n">${x.no}</td><td>${esc(x.q)}</td><td>${esc(x.input)}</td><td>${esc(x.answer)}</td><td class="n ${x.ok ? "o" : "x"}">${x.ok ? "O" : "X"}</td></tr>`).join("")}
+    </tbody></table>` : `<p>아직 푼 문항이 없습니다.</p>`}
+  </div>`;
+  document.body.classList.add("rep");
+  window.scrollTo(0, 0);
+  $("#repClose").addEventListener("click", () => { document.body.classList.remove("rep"); rep.innerHTML = ""; });
+  $("#repPdf").addEventListener("click", () => { try { window.print(); } catch(e) { repMsg("이 화면에서는 인쇄 창을 열 수 없습니다."); } });
+  if (canMail) $("#repMail").addEventListener("click", () => {
+    if (!r.done){ repMsg("푼 문항이 없어 보낼 내용이 없습니다."); return; }
+    const b = $("#repMail"); b.disabled = true;
+    const data = {action:"report", sid:who.sid, name:who.name, email:who.email, done:r.done, right:r.right, total:r.total, units:r.units, items:r.items};
+    try {
+      fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", body: JSON.stringify(data)})
+        .then(() => repMsg(who.email + " 주소로 메일을 요청했습니다. 몇 분 안에 오지 않으면 스팸함을 확인하세요."),
+              () => { b.disabled = false; repMsg("전송 실패: 인터넷 연결을 확인하세요."); });
+    } catch(e){ b.disabled = false; repMsg("전송 실패"); }
+  });
+}
+$("#openRep").addEventListener("click", openReport);
+
+$("#copySetup").addEventListener("click", () => {
+  const b = $("#copySetup"), text = $("#setupSql").textContent;
+  const done = () => { b.textContent = "복사됨"; setTimeout(() => b.textContent = "SQL 복사", 1500); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents($("#setupSql")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "선택됨, Ctrl/Cmd+C로 복사"; };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch(e){ fallback(); }
+});
+$("#resetAll").addEventListener("click", () => {
+  const b = $("#resetAll");
+  if (!b.dataset.arm){ b.dataset.arm = "1"; b.textContent = "한 번 더 누르면 모두 지워집니다"; setTimeout(() => { delete b.dataset.arm; b.textContent = "전체 기록 지우기"; }, 4000); return; }
+  delete b.dataset.arm; b.textContent = "전체 기록 지우기";
+  state = {cur:0, ans:{}, v2:true}; save(); renderNav(); renderQ();
+});
+
+renderNav(); renderQ();
+</script>
+</body>
+</html>
